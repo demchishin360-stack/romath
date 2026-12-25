@@ -45,6 +45,13 @@ class ServerActionsMenu extends StatelessWidget {
       subtitle: source,
       body: Column(
         children: [
+          if (!provider)
+            _menuRow(
+              context,
+              ServerAction.details,
+              LucideIcons.info,
+              l.serverDetails,
+            ),
           _menuRow(
             context,
             ServerAction.edit,

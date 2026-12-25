@@ -133,6 +133,8 @@ class ServerSourcesView extends StatelessWidget {
                     ),
                     if (SubscriptionUserInfo.fromSubscription(source)
                         case final info?) ...[
+                      const SizedBox(height: 10),
+                      SubscriptionTrafficDots(info: info),
                       const SizedBox(height: 8),
                       SubscriptionPackageSummary(info: info),
                     ],

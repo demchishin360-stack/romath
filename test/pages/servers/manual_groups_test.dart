@@ -334,8 +334,15 @@ void main() {
       }
 
       await chooseScope();
-      expect(find.text('Subscription'), findsNothing);
-      expect(find.text('Personal Raw'), findsNothing);
+      for (final other in ['Subscription', 'Personal Raw']) {
+        expect(
+          find.descendant(
+            of: find.byType(ManualServerOrderScopeDialog),
+            matching: find.text(other),
+          ),
+          findsNothing,
+        );
+      }
       final ungrouped = find.byKey(
         const ValueKey('manual-order-scope-manual:ungrouped'),
       );

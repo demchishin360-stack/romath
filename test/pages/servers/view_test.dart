@@ -26,6 +26,7 @@ import 'package:onexray/pages/shared/widgets/responsive_content.dart';
 import 'package:onexray/pages/shared/widgets/page_empty_state.dart';
 import 'package:onexray/pages/shared/widgets/button_progress.dart';
 import 'package:onexray/service/connect/coordinator.dart';
+import 'package:onexray/service/connect/runtime.dart';
 import 'package:onexray/service/connect/settings.dart';
 import 'package:onexray/service/settings/backup/service.dart';
 import 'package:onexray/service/shared/event_bus/service.dart';
@@ -51,6 +52,11 @@ class _Controller extends ServersController {
 
   int groupBrowseCount = 0;
   bool addOpened = false;
+  final rowChoices = <int>[];
+
+  @override
+  void chooseRow(BuildContext context, CoreConfigData row) =>
+      rowChoices.add(row.id);
 
   @override
   Future<void> browse(BuildContext context, ServerGroup group) async {
@@ -979,7 +985,9 @@ void main() {
               matching: find.byType(Scrollable),
             ),
           );
-          final label = controller.health(l, controller.servers[index]);
+          final label = PingDelayConstants.isSuccessful(delay)
+              ? l.homeLatency(delay)
+              : controller.health(l, controller.servers[index]);
           final text = tester.widget<Text>(
             find.descendant(
               of: find.byKey(ValueKey(index + 1)),
@@ -1249,7 +1257,7 @@ void main() {
   }
 
   testWidgets(
-    'compact desktop opens a full resource detail without changing selection',
+    'compact desktop opens a full resource detail from the node menu',
     (tester) async {
       controller.sources = [
         SubscriptionData(
@@ -1278,7 +1286,12 @@ void main() {
       await pumpBrowser(tester, 900, routed: true);
       expect(find.byType(ServerGroupView), findsNothing);
       final before = controller.configuration.encode();
-      await tester.tap(find.text('Node 2'));
+      final l = AppLocalizations.of(
+        tester.element(find.byType(ServerBrowser)),
+      )!;
+      await tester.tap(find.byTooltip('${l.prototypeMoreActions}: Node 2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.serverDetails));
       await tester.pumpAndSettle();
       expect(find.byType(ServerResourcePage), findsOneWidget);
       expect(find.text('Second provider'), findsOneWidget);
@@ -1288,7 +1301,7 @@ void main() {
     },
   );
 
-  testWidgets('mobile resources open details and keep selection explicit', (
+  testWidgets('a tap selects a node and a second tap opens its details', (
     tester,
   ) async {
     await pumpBrowser(tester, 427, routed: true);
@@ -1302,12 +1315,21 @@ void main() {
     );
     expect(find.text(l.countryRegionName('JP')), findsNothing);
     expect(find.text(l.countryRegionName('SG')), findsNothing);
-    final before = controller.configuration.encode();
     await tester.tap(find.text('Node 1'));
     await tester.pumpAndSettle();
+    expect(controller.rowChoices, [1]);
+    expect(find.byType(ServerResourcePage), findsNothing);
+    expect(coordinator.state.value.phase, ConnectionPhase.disconnected);
+    controller.configuration = ConnectionConfiguration(
+      connection: ConnectionSettings(
+        selection: const ServerSelection.server(1),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Node 1'));
+    await tester.pumpAndSettle();
+    expect(controller.rowChoices, [1]);
     expect(find.byType(ServerResourcePage), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, l.prototypeUse), findsOneWidget);
-    expect(controller.configuration.encode(), before);
     expect(controller.groupBrowseCount, 0);
     expect(tester.takeException(), isNull);
   });
@@ -1381,6 +1403,57 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('subscriptions are separate blocks that collapse and reopen', (
+    tester,
+  ) async {
+    SubscriptionData source(int id, String name) => SubscriptionData(
+      panel: 'generic',
+      mode: 'appManaged',
+      id: id,
+      name: name,
+      url: 'https://example.test/$id',
+      hwidEnabled: false,
+      timestamp: DateTime(2026),
+    );
+    controller.sources = [source(1, 'First'), source(2, 'Second')];
+    controller.servers = [
+      _server(1),
+      _server(2).copyWith(subId: 2),
+      _server(3).copyWith(subId: 1),
+      _server(4).copyWith(subId: 1),
+    ];
+    await pumpBrowser(tester, 427, height: 1400);
+    final l = AppLocalizations.of(tester.element(find.byType(ServerBrowser)))!;
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    final order = [
+      'First',
+      'Node 3',
+      'Node 4',
+      'Second',
+      'Node 2',
+      l.prototypeManualAdditions,
+      'Node 1',
+    ].map(top).toList();
+    expect(order, [...order]..sort());
+
+    await tester.tap(find.byKey(const ValueKey('server-block-subscription:1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Node 3'), findsNothing);
+    expect(find.text('Node 2'), findsOneWidget);
+    // A search shows matches even inside a collapsed block.
+    await tester.enterText(find.byType(TextField).first, 'Node 3');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey(('server', 3))), findsOneWidget);
+    expect(find.text('Second'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('server-search-clear')));
+    await tester.pumpAndSettle();
+    expect(find.text('Node 3'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('server-block-subscription:1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Node 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('empty server browser reuses the connection page empty state', (
     tester,

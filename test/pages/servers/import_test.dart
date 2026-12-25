@@ -52,10 +52,7 @@ void main() {
       final l = AppLocalizations.of(
         tester.element(find.byType(ServersImportPage)),
       )!;
-      expect(
-        find.widgetWithText(AppBar, l.prototypeAddServersToOneXray),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(AppBar, l.prototypeAddServer), findsOneWidget);
       expect(find.text(l.serverImportPageDescription), findsNothing);
       expect(find.byType(ShadCard), findsOneWidget);
       final card = find.byType(ShadCard);
@@ -891,7 +888,7 @@ void main() {
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Add servers to Romath'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Add server'), findsOneWidget);
     expect(completed, isFalse);
 
     await tester.tap(find.text('Paste link'));
@@ -908,7 +905,7 @@ void main() {
     expect(completed, isTrue);
     expect(result, isNull);
     expect(find.byType(ServerImportFormPage), findsNothing);
-    expect(find.text('Add servers to Romath'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Add server'), findsNothing);
     expect(find.text('Open'), findsOneWidget);
     expect(Navigator.of(tester.element(find.text('Open'))).canPop(), isFalse);
     expect(tester.takeException(), isNull);

@@ -1,6 +1,7 @@
 {
   "navigationHome": "Главная",
   "homeConnect": "Включить",
+  "serverDetails": "Подробнее о сервере",
   "connectionOtherVpnActive": "Включён другой VPN. Отключите его и подключитесь снова.",
   "homeMeasureLatency": "Измерить задержку",
   "homeLatency": "{latency} мс",

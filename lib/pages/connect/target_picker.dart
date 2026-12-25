@@ -451,7 +451,7 @@ class _ConnectionTargetPickerState extends State<ConnectionTargetPicker> {
                           padding: const EdgeInsets.all(24),
                           child: TextField(
                             key: const ValueKey('connection-target-search'),
-                            style: AppTypography.rowValue,
+                            style: AppTypography.input,
                             decoration: InputDecoration(
                               prefixIcon: const Icon(
                                 LucideIcons.search,

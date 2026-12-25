@@ -332,7 +332,8 @@ class DotProgress extends StatelessWidget {
     this.warning = false,
   });
 
-  static const _dots = 40;
+  /// Keeps the dots evenly dense from a phone card to a wide window.
+  static const _pitch = 9.0;
 
   final double value;
   final String semanticsLabel;
@@ -347,15 +348,20 @@ class DotProgress extends StatelessWidget {
       child: SizedBox(
         height: 8,
         width: double.infinity,
-        child: CustomPaint(
-          painter: _DotGridPainter(
-            columns: _dots,
-            rows: 1,
-            lit: (x, _, levels) => x < levels.single,
-            levels: [value <= 0 ? 0 : (value * _dots).ceil()],
-            on: warning ? palette.restarting : palette.foreground,
-            off: palette.borderStrong,
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final dots = math.max(1, constraints.maxWidth ~/ _pitch);
+            return CustomPaint(
+              painter: _DotGridPainter(
+                columns: dots,
+                rows: 1,
+                lit: (x, _, levels) => x < levels.single,
+                levels: [value <= 0 ? 0 : (value * dots).ceil()],
+                on: warning ? palette.restarting : palette.foreground,
+                off: palette.borderStrong,
+              ),
+            );
+          },
         ),
       ),
     );
@@ -397,7 +403,10 @@ class _DotGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DotGridPainter old) =>
-      old.on != on || old.off != off || !_same(old.levels, levels);
+      old.on != on ||
+      old.off != off ||
+      old.columns != columns ||
+      !_same(old.levels, levels);
 
   static bool _same(List<int> a, List<int> b) {
     if (a.length != b.length) return false;

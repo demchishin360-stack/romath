@@ -352,6 +352,7 @@ class HomeServersCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.rowTitle.copyWith(
+                              fontWeight: selected ? FontWeight.w600 : null,
                               color: selected
                                   ? palette.primaryForeground
                                   : palette.foreground,

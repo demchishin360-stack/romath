@@ -181,7 +181,7 @@ class _GeoDataFilePageState extends State<GeoDataFilePage> {
                                               contextMenuBuilder:
                                                   appInputContextMenuBuilder,
                                               gap: 10,
-                                              style: AppTypography.geodataBody,
+                                              style: AppTypography.input,
                                               placeholderStyle: AppTypography
                                                   .geodataBody
                                                   .copyWith(

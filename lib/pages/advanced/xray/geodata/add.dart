@@ -107,7 +107,7 @@ class GeoDataAddPage extends StatelessWidget {
                         autofocus: true,
                         autocorrect: false,
                         textDirection: TextDirection.ltr,
-                        style: AppTypography.rowValue,
+                        style: AppTypography.input,
                         placeholderStyle: AppTypography.rowValue.copyWith(
                           color: palette.mutedForeground,
                         ),
@@ -129,7 +129,7 @@ class GeoDataAddPage extends StatelessWidget {
                         keyboardType: TextInputType.url,
                         autocorrect: false,
                         textDirection: TextDirection.ltr,
-                        style: AppTypography.rowValue,
+                        style: AppTypography.input,
                         placeholderStyle: AppTypography.rowValue.copyWith(
                           color: palette.mutedForeground,
                         ),

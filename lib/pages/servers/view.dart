@@ -4,11 +4,14 @@ import 'package:onexray/service/shared/event_bus/service.dart';
 import 'package:onexray/service/shared/event_bus/state.dart';
 import 'package:onexray/service/shared/ping/batch.dart';
 import 'package:onexray/service/shared/failure.dart';
+import 'package:onexray/core/db/database/constants.dart';
 import 'package:onexray/core/db/database/database.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/servers/controller.dart';
 import 'package:onexray/pages/servers/menus.dart';
+import 'package:onexray/pages/servers/server_blocks.dart';
 import 'package:onexray/pages/servers/sort.dart';
+import 'package:onexray/pages/servers/tool_button.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/layout.dart';
@@ -47,6 +50,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
   int sourceId = -1;
   bool favoritesOnly = false;
   bool completeFavoritesOnly = false;
+  final _collapsed = <String>{};
   int get filterSourceId =>
       sourceId > 0 && !controller.sources.any((source) => source.id == sourceId)
       ? -1
@@ -151,7 +155,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
       key: const ValueKey('server-search'),
       controller: controller.search,
       onChanged: controller.searchChanged,
-      style: AppTypography.rowValue,
+      style: AppTypography.input,
       decoration: InputDecoration(
         hintText: l.prototypeSearchSubscriptionsServers,
         prefixIcon: const Icon(LucideIcons.search, size: 18),
@@ -189,8 +193,9 @@ class _ServerBrowserState extends State<ServerBrowser> {
       if (selectedSource == null) return null;
       final disabled = controller.sourceBusy(selectedSource.id);
       final updating = controller.sourceUpdating(selectedSource.id);
-      return OutlinedButton.icon(
-        key: const ValueKey('server-update-source'),
+      return ServerToolButton(
+        buttonKey: const ValueKey('server-update-source'),
+        compact: _compactTools(context),
         onPressed: disabled
             ? null
             : () => controller.sourceAction(
@@ -201,22 +206,26 @@ class _ServerBrowserState extends State<ServerBrowser> {
         icon: updating
             ? const ButtonProgressIndicator()
             : const Icon(LucideIcons.refreshCw, size: 17),
-        label: Text(l.prototypeCheckForUpdates),
+        label: l.prototypeCheckForUpdates,
       );
     }
     final disabled =
         controller.refreshingAllSources ||
         controller.sources.any((source) => controller.sourceBusy(source.id));
     final updating = controller.updatingAnySource;
-    return OutlinedButton.icon(
-      key: const ValueKey('server-update-source'),
+    return ServerToolButton(
+      buttonKey: const ValueKey('server-update-source'),
+      compact: _compactTools(context),
       onPressed: disabled ? null : () => controller.refreshAllSources(context),
       icon: updating
           ? const ButtonProgressIndicator()
           : const Icon(LucideIcons.refreshCw, size: 17),
-      label: Text(l.prototypeUpdateAll),
+      label: l.prototypeUpdateAll,
     );
   }
+
+  static bool _compactTools(BuildContext context) =>
+      MediaQuery.sizeOf(context).width <= AppLayout.mobileBreakpoint;
 
   Widget _testVisibleNodes(BuildContext context, List<CoreConfigData> rows) {
     final l = AppLocalizations.of(context)!;
@@ -224,8 +233,9 @@ class _ServerBrowserState extends State<ServerBrowser> {
     final testing = controller.testingGroup(groupId);
     final cancelling = controller.cancellingGroup(groupId);
     final testable = rows.where(controller.canTest).toList();
-    return OutlinedButton.icon(
-      key: const ValueKey('server-test-visible'),
+    return ServerToolButton(
+      buttonKey: const ValueKey('server-test-visible'),
+      compact: _compactTools(context),
       onPressed: testing
           ? cancelling
                 ? null
@@ -237,14 +247,12 @@ class _ServerBrowserState extends State<ServerBrowser> {
           : () => controller.test(context, testable, groupId: groupId),
       icon: testing
           ? const ButtonProgressIndicator()
-          : const Icon(LucideIcons.activity, size: 17),
-      label: Text(
-        testing
-            ? cancelling
-                  ? l.prototypePleaseWait
-                  : l.prototypeCancel
-            : l.prototypeTestServers,
-      ),
+          : const Icon(LucideIcons.gauge, size: 17),
+      label: testing
+          ? cancelling
+                ? l.prototypePleaseWait
+                : l.prototypeCancel
+          : l.prototypeTestServers,
     );
   }
 
@@ -289,7 +297,8 @@ class _ServerBrowserState extends State<ServerBrowser> {
                 _search(context),
                 SizedBox(height: gap),
                 Wrap(
-                  spacing: 8,
+                  // All tools share one row on a 390 px phone.
+                  spacing: mobile ? 4 : 8,
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
@@ -329,12 +338,8 @@ class _ServerBrowserState extends State<ServerBrowser> {
                     ),
                     if (!complete) ...[
                       ServerSortButton(controller: controller),
-                      if (showManualTools)
+                      if (showManualTools && !mobile)
                         ManualServerOrderButton(controller: controller),
-                      const AppActivityIndicator(
-                        key: ValueKey('server-probe-activity'),
-                        downloading: false,
-                      ),
                       ?_updateVisibleSources(context, validSource),
                       _testVisibleNodes(context, ordinary),
                     ] else ...[
@@ -361,6 +366,11 @@ class _ServerBrowserState extends State<ServerBrowser> {
                         }
                       }),
                     ),
+                    if (!complete)
+                      const AppActivityIndicator(
+                        key: ValueKey('server-probe-activity'),
+                        downloading: false,
+                      ),
                   ],
                 ),
                 if (showManualTools) ...[
@@ -371,21 +381,30 @@ class _ServerBrowserState extends State<ServerBrowser> {
                       controller.catalog.manualGroups.length,
                     ),
                     leading: const Icon(LucideIcons.folder, size: 19),
+                    trailing: mobile
+                        ? ManualServerOrderButton(
+                            controller: controller,
+                            compact: true,
+                          )
+                        : null,
                     onTap: () => context.pushScoped(
                       AppPageDestination.serverManualGroups,
                       extra: controller,
                     ),
                   ),
                 ],
-                SizedBox(height: gap),
-                Text(
-                  complete
-                      ? l.providerConfigurationCount(count)
-                      : l.prototypeServerCount(count),
-                  style: AppTypography.supporting.copyWith(
-                    color: palette.mutedForeground,
+                // The tab already shows the unfiltered count.
+                if (complete || filtered) ...[
+                  SizedBox(height: gap),
+                  Text(
+                    complete
+                        ? l.providerConfigurationCount(count)
+                        : l.prototypeServerCount(count),
+                    style: AppTypography.supporting.copyWith(
+                      color: palette.mutedForeground,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -436,7 +455,12 @@ class _ServerBrowserState extends State<ServerBrowser> {
               ),
             ),
           ),
-        if (count > 0)
+        if (!complete && count > 0)
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: gutter),
+            sliver: _blocks(l, ordinary),
+          ),
+        if (complete && count > 0)
           SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: gutter),
             sliver: DecoratedSliver(
@@ -455,9 +479,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
                         vertical: 16,
                       ),
                       child: Text(
-                        complete
-                            ? l.serverCompleteConfigurationsTab
-                            : l.serverNodesTab,
+                        l.serverCompleteConfigurationsTab,
                         style: AppTypography.sectionTitle,
                       ),
                     );
@@ -491,6 +513,56 @@ class _ServerBrowserState extends State<ServerBrowser> {
           ),
         const SliverToBoxAdapter(child: SizedBox(height: 28)),
       ],
+    );
+  }
+
+  Widget _blocks(AppLocalizations l, List<CoreConfigData> rows) {
+    // A search must never hide its own results in a collapsed block.
+    final searching = controller.query.trim().isNotEmpty;
+    final items = <(ServerBlock, int)>[
+      for (final block in ServerBlock.split(l, controller, rows)) ...[
+        (block, -1),
+        if (searching || !_collapsed.contains(block.id))
+          for (var index = 0; index < block.rows.length; index++)
+            (block, index),
+      ],
+    ];
+    return SliverList.builder(
+      itemCount: items.length,
+      itemBuilder: (context, position) {
+        final (block, index) = items[position];
+        final last =
+            position == items.length - 1 || items[position + 1].$2 == -1;
+        if (index == -1) {
+          return ServerBlockSegment(
+            first: true,
+            last: last,
+            child: ServerBlockHeader(
+              controller: controller,
+              block: block,
+              expanded: !last,
+              onToggle: searching
+                  ? null
+                  : () => setState(() {
+                      if (!_collapsed.remove(block.id)) {
+                        _collapsed.add(block.id);
+                      }
+                    }),
+            ),
+          );
+        }
+        final row = block.rows[index];
+        return ServerBlockSegment(
+          first: false,
+          last: last,
+          child: ServerNodeRow(
+            key: ValueKey(('server', row.id)),
+            controller: controller,
+            row: row,
+            detail: '',
+          ),
+        );
+      },
     );
   }
 
@@ -638,26 +710,33 @@ class ServerRawRow extends StatelessWidget {
             row.id;
     final palette = ColorManager.palette(context);
     return Material(
-      color: selected || running ? palette.selectedSurface : palette.card,
+      color: selected
+          ? palette.primarySolid
+          : running
+          ? palette.selectedSurface
+          : palette.card,
       borderRadius: BorderRadius.circular(AppRadii.control),
       clipBehavior: Clip.antiAlias,
-      child: SettingRow(
-        title: row.name,
-        subtitle: l.xrayRawPageTitle,
-        leading: const Icon(LucideIcons.fileJson, size: 19),
-        titleTrailing: selected || running
-            ? Icon(
-                running ? LucideIcons.activity : LucideIcons.circleCheck,
-                size: 16,
-                color: ColorManager.palette(context).primary,
-              )
-            : null,
-        onTap: () => context.pushScoped(
-          AppPageDestination.serverResource,
-          extra: ServerResourceParams(
-            controller: controller,
-            resourceId: row.id,
-            raw: true,
+      child: SelectedRowTheme(
+        selected: selected,
+        builder: (rowContext) => SettingRow(
+          title: row.name,
+          subtitle: l.xrayRawPageTitle,
+          leading: const Icon(LucideIcons.fileJson, size: 19),
+          titleTrailing: selected || running
+              ? Icon(
+                  running ? LucideIcons.activity : LucideIcons.circleCheck,
+                  size: 16,
+                  color: ColorManager.palette(rowContext).primary,
+                )
+              : null,
+          onTap: () => context.pushScoped(
+            AppPageDestination.serverResource,
+            extra: ServerResourceParams(
+              controller: controller,
+              resourceId: row.id,
+              raw: true,
+            ),
           ),
         ),
       ),
@@ -952,7 +1031,6 @@ class ServerNodeRow extends StatelessWidget {
           context,
           running: controller.runningEntries.contains(row.id),
           chosen: controller.chosen(row),
-          enabled: controller.canChoose(row),
           protocol: controller.protocol(row),
         ),
         if (failure != null && row.type == 'outbound')
@@ -995,137 +1073,134 @@ class ServerNodeRow extends StatelessWidget {
     BuildContext context, {
     required bool running,
     required bool chosen,
-    required bool enabled,
     required String protocol,
   }) {
     final l = AppLocalizations.of(context)!;
-    final p = ColorManager.palette(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 300;
-        return Column(
-          children: [
-            Material(
-              color: chosen || running ? p.selectedSurface : p.card,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.control),
-                side: chosen || running
-                    ? BorderSide(color: p.primary.withValues(alpha: .2))
-                    : BorderSide.none,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => context.pushScoped(
-                  AppPageDestination.serverResource,
-                  extra: ServerResourceParams(
-                    controller: controller,
-                    resourceId: row.id,
-                  ),
+    final palette = ColorManager.palette(context);
+    final provider = controller.providerRow(row);
+    final metadata = [
+      if (protocol.isNotEmpty) protocol,
+      detail ?? controller.sourceName(l, row),
+    ].where((value) => value.isNotEmpty).join(' · ');
+    return Column(
+      children: [
+        Material(
+          color: chosen
+              ? palette.primarySolid
+              : running
+              ? palette.selectedSurface
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          clipBehavior: Clip.antiAlias,
+          child: SelectedRowTheme(
+            selected: chosen,
+            builder: (rowContext) {
+              final p = ColorManager.palette(rowContext);
+              final latency = Text(
+                PingDelayConstants.isSuccessful(row.delay)
+                    ? l.homeLatency(row.delay)
+                    : controller.health(l, row),
+                textAlign: TextAlign.end,
+                style: AppTypography.metadata.copyWith(
+                  fontWeight: chosen ? FontWeight.w600 : null,
+                  color: ColorManager.nodeLatency(rowContext, row.delay),
                 ),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 0, 12),
-                  child: Row(
-                    children: [
-                      Icon(
-                        controller.providerRow(row)
-                            ? LucideIcons.fileJson
-                            : LucideIcons.server,
-                        size: 20,
-                        color: chosen || running
-                            ? p.primaryText
-                            : p.mutedForeground,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
+              );
+              return Semantics(
+                selected: chosen,
+                child: InkWell(
+                  onTap: controller.selecting != null
+                      ? null
+                      : () => controller.openRow(context, row),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 0, 8),
+                    child: LayoutBuilder(
+                      builder: (_, constraints) {
+                        final compact = constraints.maxWidth < 288;
+                        return Row(
                           children: [
-                            Text(
-                              controller.serverName(row),
-                              style: AppTypography.serverNodeTitle.copyWith(
-                                color: chosen || running
+                            if (provider || running || chosen) ...[
+                              Icon(
+                                running
+                                    ? LucideIcons.activity
+                                    : chosen
+                                    ? LucideIcons.circleCheck
+                                    : LucideIcons.fileJson,
+                                size: 18,
+                                color: running || chosen
                                     ? p.primaryText
-                                    : p.foreground,
+                                    : p.mutedForeground,
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              [
-                                if (protocol.isNotEmpty) protocol,
-                                detail ?? controller.sourceName(l, row),
-                              ].join(' · '),
-                              style: AppTypography.metadata.copyWith(
-                                color: p.mutedForeground,
-                              ),
-                            ),
-                            if (compact && !controller.providerRow(row)) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                controller.health(l, row),
-                                style: AppTypography.metadata.copyWith(
-                                  color: ColorManager.nodeLatency(
-                                    context,
-                                    row.delay,
-                                  ),
-                                ),
-                              ),
+                              const SizedBox(width: 12),
                             ],
-                          ],
-                        ),
-                      ),
-                      if (!compact && !controller.providerRow(row))
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 8),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 88),
-                            child: Text(
-                              controller.health(l, row),
-                              textAlign: TextAlign.end,
-                              style: AppTypography.metadata.copyWith(
-                                color: ColorManager.nodeLatency(
-                                  context,
-                                  row.delay,
-                                ),
+                            Expanded(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 4,
+                                children: [
+                                  Text(
+                                    controller.serverName(row),
+                                    style: AppTypography.serverNodeTitle
+                                        .copyWith(
+                                          fontWeight: chosen
+                                              ? FontWeight.w600
+                                              : null,
+                                          color: p.foreground,
+                                        ),
+                                  ),
+                                  if (metadata.isNotEmpty)
+                                    Text(
+                                      metadata,
+                                      style: AppTypography.metadata.copyWith(
+                                        color: p.mutedForeground,
+                                      ),
+                                    ),
+                                  if (compact && !provider) latency,
+                                ],
                               ),
                             ),
-                          ),
-                        ),
-                      if (running || chosen)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            start: 8,
-                            end: 4,
-                          ),
-                          child: Icon(
-                            running
-                                ? LucideIcons.activity
-                                : LucideIcons.circleCheck,
-                            size: 17,
-                            color: p.primary,
-                          ),
-                        ),
-                      AppFavoriteButton(
-                        tooltip: row.favorite
-                            ? l.prototypeRemoveFavorite
-                            : l.prototypeAddFavorite,
-                        onPressed: controller.serverBusy(row)
-                            ? null
-                            : () => controller.toggleFavorite(context, row),
-                        selected: row.favorite,
-                        busy: controller.favoritingIds.contains(row.id),
-                        size: 17,
-                      ),
-                      ServerMenu(controller: controller, row: row),
-                    ],
+                            if (!compact && !provider)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 8,
+                                ),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 88,
+                                  ),
+                                  child: latency,
+                                ),
+                              ),
+                            AppFavoriteButton(
+                              tooltip: row.favorite
+                                  ? l.prototypeRemoveFavorite
+                                  : l.prototypeAddFavorite,
+                              onPressed: controller.serverBusy(row)
+                                  ? null
+                                  : () =>
+                                        controller.toggleFavorite(context, row),
+                              selected: row.favorite,
+                              busy: controller.favoritingIds.contains(row.id),
+                              size: 17,
+                            ),
+                            ServerMenu(
+                              controller: controller,
+                              row: row,
+                              hostContext: context,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
-              ),
-            ),
-            if (showDivider) Divider(height: 1, color: p.border),
-          ],
-        );
-      },
+              );
+            },
+          ),
+        ),
+        if (showDivider) Divider(height: 1, color: palette.border),
+      ],
     );
   }
 }
@@ -1133,7 +1208,15 @@ class ServerNodeRow extends StatelessWidget {
 class ServerMenu extends StatelessWidget {
   final ServersController controller;
   final CoreConfigData row;
-  const ServerMenu({super.key, required this.controller, required this.row});
+
+  /// Opens the menu outside a selected row's inverted theme.
+  final BuildContext? hostContext;
+  const ServerMenu({
+    super.key,
+    required this.controller,
+    required this.row,
+    this.hostContext,
+  });
 
   static Future<void> open(
     BuildContext context,
@@ -1160,7 +1243,7 @@ class ServerMenu extends StatelessWidget {
       tooltip: '${l.prototypeMoreActions}: ${controller.serverName(row)}',
       onPressed: controller.serverBusy(row)
           ? null
-          : () => open(context, controller, row),
+          : () => open(hostContext ?? context, controller, row),
       style: IconButton.styleFrom(
         foregroundColor: ColorManager.palette(context).mutedStrong,
         iconSize: 18,

@@ -176,7 +176,7 @@ class AndroidAppsPage extends StatelessWidget {
                             child: ShadInput(
                               contextMenuBuilder: appInputContextMenuBuilder,
                               gap: 9,
-                              style: AppTypography.androidBody,
+                              style: AppTypography.input,
                               placeholderStyle: AppTypography.androidBody
                                   .copyWith(color: palette.mutedForeground),
                               placeholder: Text(l.prototypeSearchInstalledApps),

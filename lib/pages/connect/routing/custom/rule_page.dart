@@ -131,7 +131,7 @@ class CustomRoutingRuleForm extends StatelessWidget {
                           horizontal: 10,
                           vertical: 8,
                         ),
-                        style: AppTypography.rowValue,
+                        style: AppTypography.input,
                       ),
                     ],
                   ),
@@ -546,7 +546,7 @@ class CustomRoutingRuleForm extends StatelessWidget {
       contextMenuBuilder: appInputContextMenuBuilder,
       constraints: const BoxConstraints(minHeight: 40),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      style: AppTypography.rowValue,
+      style: AppTypography.input,
       placeholder: Text(hint),
       placeholderStyle: AppTypography.rowValue.copyWith(
         color: ColorManager.palette(context).mutedForeground,

@@ -249,7 +249,7 @@ class _CustomRoutingEditorPageState extends State<CustomRoutingEditorPage> {
               placeholder: Text(l.configurationNameHint),
               constraints: BoxConstraints(minHeight: AppLayout.touchExtent(44)),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              style: AppTypography.rowValue,
+              style: AppTypography.input,
               decoration: error == null
                   ? null
                   : ShadDecoration(

@@ -226,7 +226,7 @@ class _JsonConfigurationEditorState extends State<JsonConfigurationEditorPage> {
               controller: controller.name,
               maxLength: 32,
               enabled: state.loaded,
-              style: AppTypography.rowValue,
+              style: AppTypography.input,
               decoration: InputDecoration(
                 hintText: controller.advanced
                     ? l10n.configurationNameHint

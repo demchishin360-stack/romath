@@ -109,7 +109,7 @@ class LocalApiPage extends StatelessWidget {
                                           textDirection: TextDirection.ltr,
                                           textAlign: TextAlign.left,
                                           autocorrect: false,
-                                          style: AppTypography.rowValue,
+                                          style: AppTypography.input,
                                           decoration: InputDecoration(
                                             hintText: '18587',
                                             hintTextDirection:

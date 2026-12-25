@@ -68,7 +68,7 @@ class _ServersImportPageState extends State<ServersImportPage> {
         return PopScope(
           canPop: state.canClose,
           child: ServerFormPage(
-            title: l10n.prototypeAddServersToOneXray,
+            title: l10n.prototypeAddServer,
             onClose: () => controller.closeFlow(context),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -304,7 +304,7 @@ class ServerImportFormPage extends StatelessWidget {
                       horizontal: 12,
                       vertical: 10,
                     ),
-                    style: AppTypography.rowValue,
+                    style: AppTypography.input,
                   ),
                 ),
               ),

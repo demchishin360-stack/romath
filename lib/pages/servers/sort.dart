@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/servers/controller.dart';
+import 'package:onexray/pages/servers/tool_button.dart';
 import 'package:onexray/pages/shared/widgets/button_progress.dart';
 import 'package:onexray/service/servers/sort.dart';
 
@@ -85,9 +86,14 @@ class ManualGroupOrderButton extends StatelessWidget {
 }
 
 class ManualServerOrderButton extends StatelessWidget {
-  const ManualServerOrderButton({super.key, required this.controller});
+  const ManualServerOrderButton({
+    super.key,
+    required this.controller,
+    this.compact = false,
+  });
 
   final ServersController controller;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -103,16 +109,15 @@ class ManualServerOrderButton extends StatelessWidget {
                   group.rows.length >= 2 &&
                   !controller.manualGroupBusy(group),
             );
-    return Tooltip(
-      message: searching ? l.manualOrderClearSearch : l.manualOrderDisplayHint,
-      child: OutlinedButton.icon(
-        key: const ValueKey('manual-server-order'),
-        onPressed: enabled
-            ? () => controller.openManualServerOrder(context)
-            : null,
-        icon: const Icon(LucideIcons.listOrdered, size: 17),
-        label: Text(l.manualServerOrder),
-      ),
+    return ServerToolButton(
+      buttonKey: const ValueKey('manual-server-order'),
+      compact: compact,
+      tooltip: searching ? l.manualOrderClearSearch : l.manualOrderDisplayHint,
+      onPressed: enabled
+          ? () => controller.openManualServerOrder(context)
+          : null,
+      icon: const Icon(LucideIcons.listOrdered, size: 17),
+      label: l.manualServerOrder,
     );
   }
 }

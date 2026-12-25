@@ -593,7 +593,7 @@ class SubscriptionFormView extends StatelessWidget {
               ),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            style: AppTypography.rowValue,
+            style: AppTypography.input,
             placeholderStyle: AppTypography.rowValue.copyWith(
               color: palette.mutedForeground,
             ),

@@ -8,6 +8,7 @@ import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/shared/page_cubit.dart';
 import 'package:onexray/pages/advanced/xray/config/params.dart';
 import 'package:onexray/pages/shared/connection_action.dart';
+import 'package:onexray/pages/servers/details.dart' show ServerResourceParams;
 import 'package:onexray/pages/servers/catalog.dart';
 import 'package:onexray/service/servers/catalog.dart';
 import 'package:onexray/service/servers/manual_groups.dart';
@@ -39,7 +40,7 @@ import 'package:onexray/service/servers/subscription/model.dart';
 
 export 'catalog.dart';
 
-enum ServerAction { edit, test, copy, share, move, delete }
+enum ServerAction { details, edit, test, copy, share, move, delete }
 
 enum SourceAction { update, edit, share, delete }
 
@@ -329,6 +330,22 @@ class ServersController extends PageCubit<ServersPageState>
   void chooseRow(BuildContext context, CoreConfigData row) {
     if (!canChoose(row)) return;
     choose(context, ServerSelection.server(row.id));
+  }
+
+  Future<void> openDetails(BuildContext context, CoreConfigData row) =>
+      context.pushScoped(
+        AppPageDestination.serverResource,
+        extra: ServerResourceParams(controller: this, resourceId: row.id),
+      );
+
+  /// Selects a node. Complete configurations and unusable or current nodes open
+  /// their details, where the reason and the actions are.
+  void openRow(BuildContext context, CoreConfigData row) {
+    if (providerRow(row) || chosen(row) || !canChoose(row)) {
+      unawaited(openDetails(context, row));
+    } else {
+      chooseRow(context, row);
+    }
   }
 
   Set<int> get runningEntries =>
@@ -623,6 +640,8 @@ class ServersController extends PageCubit<ServersPageState>
     if (serverBusy(row)) return;
     final l = AppLocalizations.of(context)!;
     switch (action) {
+      case ServerAction.details:
+        await openDetails(context, row);
       case ServerAction.edit:
         if (providerRow(row)) {
           await perform(context, () async {

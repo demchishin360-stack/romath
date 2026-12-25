@@ -1,6 +1,7 @@
 {
   "navigationHome": "خانه",
   "homeConnect": "اتصال",
+  "serverDetails": "جزئیات سرور",
   "connectionOtherVpnActive": "یک VPN دیگر روشن است. آن را خاموش کنید و دوباره متصل شوید.",
   "homeMeasureLatency": "اندازه‌گیری تأخیر",
   "homeLatency": "{latency} میلی‌ثانیه",

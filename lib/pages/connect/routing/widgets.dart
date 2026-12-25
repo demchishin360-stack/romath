@@ -208,7 +208,7 @@ class RoutingSearchField extends StatelessWidget {
         child: TextField(
           controller: controller,
           onChanged: onChanged,
-          style: AppTypography.rowValue,
+          style: AppTypography.input,
           decoration: InputDecoration(
             hintText: hint,
             isCollapsed: true,

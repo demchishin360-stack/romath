@@ -2,9 +2,34 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/core/tools/traffic_format.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
+import 'package:onexray/pages/connect/dot_widgets.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/service/servers/subscription/user_info.dart';
+
+/// Used traffic as a row of dots; nothing when the provider reports no quota.
+class SubscriptionTrafficDots extends StatelessWidget {
+  const SubscriptionTrafficDots({super.key, required this.info});
+
+  static const _warningUsage = .9;
+
+  final SubscriptionUserInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final used = info.usedBytes;
+    final total = info.totalBytes;
+    if (used == null || total == null || total == 0) {
+      return const SizedBox.shrink();
+    }
+    final fraction = (used / total).clamp(0.0, 1.0);
+    return DotProgress(
+      value: fraction,
+      warning: fraction >= _warningUsage,
+      semanticsLabel: AppLocalizations.of(context)!.subscriptionPackageUsed,
+    );
+  }
+}
 
 class SubscriptionPackageSummary extends StatelessWidget {
   const SubscriptionPackageSummary({super.key, required this.info});

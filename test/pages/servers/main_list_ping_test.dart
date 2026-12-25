@@ -226,6 +226,15 @@ void main() {
     return AppLocalizations.of(tester.element(find.byType(ServerBrowser)))!;
   }
 
+  // Phones show the label as the accessible name of an icon.
+  Finder testLabel(String label) => find.descendant(
+    of: find.byKey(const ValueKey('server-test-visible')),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Text && widget.data == label ||
+          widget is Semantics && widget.properties.label == label,
+    ),
+  );
   final testAction = find.byKey(const ValueKey('server-test-visible'));
 
   testWidgets('node details show a separate warm result', (tester) async {
@@ -308,10 +317,7 @@ void main() {
       await tester.pumpAndSettle();
       await start(tester);
       expect(batches.single, targetIds.take(PingBatchRunner.maxBatchSize));
-      expect(
-        find.descendant(of: testAction, matching: find.text(l.prototypeCancel)),
-        findsOneWidget,
-      );
+      expect(testLabel(l.prototypeCancel), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const ValueKey('server-search')),
@@ -356,13 +362,7 @@ void main() {
         isTrue,
       );
       expect(tester.widget<OutlinedButton>(testAction).onPressed, isNull);
-      expect(
-        find.descendant(
-          of: testAction,
-          matching: find.text(l.prototypePleaseWait),
-        ),
-        findsOneWidget,
-      );
+      expect(testLabel(l.prototypePleaseWait), findsOneWidget);
       await finish(tester);
       expect(batches, hasLength(1));
       final rows = await tester.runAsync(

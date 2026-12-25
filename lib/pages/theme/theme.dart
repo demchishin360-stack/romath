@@ -390,12 +390,24 @@ abstract final class AppTheme {
       ),
       tabsTheme: ShadTabsTheme(
         padding: const EdgeInsets.all(4),
-        decoration: ShadDecoration(color: palette.secondary),
+        decoration: ShadDecoration(
+          color: palette.secondary,
+          border: ShadBorder.all(
+            color: palette.border,
+            width: 1,
+            radius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
+          ),
+        ),
+        tabDecoration: const ShadDecoration(
+          border: ShadBorder(
+            radius: BorderRadius.all(Radius.circular(AppRadii.pill)),
+          ),
+        ),
         tabTextStyle: AppTypography.control,
         tabForegroundColor: palette.mutedForeground,
-        tabSelectedForegroundColor: palette.primaryText,
-        tabSelectedBackgroundColor: palette.card,
-        tabSelectedHoverBackgroundColor: palette.card,
+        tabSelectedForegroundColor: palette.primaryForeground,
+        tabSelectedBackgroundColor: palette.primarySolid,
+        tabSelectedHoverBackgroundColor: palette.primarySolid,
         tabHoverBackgroundColor: palette.accent,
         tabPadding: EdgeInsets.symmetric(
           horizontal: 14,
