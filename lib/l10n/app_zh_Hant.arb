@@ -1,5 +1,6 @@
 {
   "navigationHome": "首頁",
+  "homeConnect": "連線",
   "homeMeasureLatency": "測試延遲",
   "homeLatency": "{latency} 毫秒",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},

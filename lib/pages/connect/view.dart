@@ -10,6 +10,7 @@ import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/layout.dart';
 import 'package:onexray/pages/shared/widgets/responsive_content.dart';
 import 'package:onexray/pages/shared/widgets/page_empty_state.dart';
+import 'package:onexray/pages/connect/dot_widgets.dart';
 import 'package:onexray/pages/connect/home_cards.dart';
 import 'package:onexray/pages/connect/runtime_observatory.dart';
 import 'package:onexray/service/connect/coordinator.dart';
@@ -180,6 +181,131 @@ class ConnectView extends StatelessWidget {
         child: PageEmptyState(onAddServers: onAddServers),
       );
     }
+    final session = Card(
+      key: const ValueKey('connection-session'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l.connectionSessionTitle, style: AppTypography.panelTitle),
+            const SizedBox(height: 16),
+            Row(
+              key: const ValueKey('connection-session-runtime'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    LucideIcons.activity,
+                    size: 18,
+                    color: hasRuntime
+                        ? palette.mutedStrong
+                        : palette.mutedForeground,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SessionText(
+                        value: runtimeName,
+                        style: AppTypography.rowTitle.copyWith(
+                          color: hasRuntime
+                              ? palette.foreground
+                              : palette.mutedForeground,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      _SessionText(
+                        value: hasRuntime ? locationHealth : null,
+                        style: AppTypography.supporting.copyWith(
+                          color: palette.mutedForeground,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            trafficBuilder?.call(false) ?? TrafficReadout(view: view),
+          ],
+        ),
+      ),
+    );
+    final plan = Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l.connectionPlan, style: AppTypography.panelTitle),
+            const SizedBox(height: 16),
+            if (showCaptureMode) ...[
+              choice(
+                _proxy ? LucideIcons.network : LucideIcons.shield,
+                l.desktopCaptureMode,
+                _proxy ? l.desktopLocalProxy : l.desktopVpnTunnel,
+                null,
+                null,
+                includeLabel: false,
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (homeServers.isEmpty)
+              choice(
+                expert || !methodEnabled
+                    ? LucideIcons.fileJson
+                    : LucideIcons.server,
+                targetKind ??
+                    (expert || !methodEnabled
+                        ? l.serverCompleteConfigurationsTab
+                        : l.prototypeServers),
+                expert ? (raw?.name ?? l.prototypeNotSelected) : location,
+                locationDetail,
+                _busy || pendingChange != null ? null : onServer,
+                selected: true,
+              ),
+            if (providerConfigurationCount > 0) ...[
+              if (homeServers.isEmpty) const SizedBox(height: 8),
+              choice(
+                LucideIcons.fileJson,
+                l.providerConfigurationsTitle,
+                l.providerConfigurationsTitle,
+                l.providerConfigurationCount(providerConfigurationCount),
+                _busy || pendingChange != null
+                    ? null
+                    : onProviderConfigurations,
+              ),
+            ],
+            if (showFinalExit) ...[
+              const SizedBox(height: 8),
+              choice(
+                LucideIcons.gitBranch,
+                l.prototypeVpnFinalExit,
+                finalExit ?? l.prototypeVpnFinalExit,
+                finalExit == null ? l.prototypeNotSet : finalExitDetail,
+                _busy || pendingChange != null ? null : onFinalExit,
+                key: const ValueKey('connection-plan-final-exit'),
+              ),
+            ],
+            const SizedBox(height: 8),
+            choice(
+              LucideIcons.route,
+              l.navigationRouting,
+              method,
+              methodDetail,
+              methodEnabled && !expert && !_busy ? onMethod : null,
+              includeLabel: false,
+            ),
+          ],
+        ),
+      ),
+    );
     return SingleChildScrollView(
       key: const ValueKey('connection-single-column'),
       padding: EdgeInsets.fromLTRB(mobile ? 16 : 28, 16, mobile ? 16 : 28, 28),
@@ -187,7 +313,7 @@ class ConnectView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _overview(context),
+            _status(context),
             if (fallbackMessage != null)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
@@ -200,143 +326,16 @@ class ConnectView extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 16),
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(l.connectionPlan, style: AppTypography.panelTitle),
-                    const SizedBox(height: 16),
-                    if (showCaptureMode) ...[
-                      choice(
-                        _proxy ? LucideIcons.network : LucideIcons.shield,
-                        l.desktopCaptureMode,
-                        _proxy ? l.desktopLocalProxy : l.desktopVpnTunnel,
-                        null,
-                        null,
-                        includeLabel: false,
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    if (homeServers.isEmpty)
-                      choice(
-                        expert || !methodEnabled
-                            ? LucideIcons.fileJson
-                            : LucideIcons.server,
-                        targetKind ??
-                            (expert || !methodEnabled
-                                ? l.serverCompleteConfigurationsTab
-                                : l.prototypeServers),
-                        expert
-                            ? (raw?.name ?? l.prototypeNotSelected)
-                            : location,
-                        locationDetail,
-                        _busy || pendingChange != null ? null : onServer,
-                        selected: true,
-                      ),
-                    if (providerConfigurationCount > 0) ...[
-                      if (homeServers.isEmpty) const SizedBox(height: 8),
-                      choice(
-                        LucideIcons.fileJson,
-                        l.providerConfigurationsTitle,
-                        l.providerConfigurationsTitle,
-                        l.providerConfigurationCount(
-                          providerConfigurationCount,
-                        ),
-                        _busy || pendingChange != null
-                            ? null
-                            : onProviderConfigurations,
-                      ),
-                    ],
-                    if (showFinalExit) ...[
-                      const SizedBox(height: 8),
-                      choice(
-                        LucideIcons.gitBranch,
-                        l.prototypeVpnFinalExit,
-                        finalExit ?? l.prototypeVpnFinalExit,
-                        finalExit == null ? l.prototypeNotSet : finalExitDetail,
-                        _busy || pendingChange != null ? null : onFinalExit,
-                        key: const ValueKey('connection-plan-final-exit'),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    choice(
-                      LucideIcons.route,
-                      l.navigationRouting,
-                      method,
-                      methodDetail,
-                      methodEnabled && !expert && !_busy ? onMethod : null,
-                      includeLabel: false,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (view.runtime?.isProxy == true && view.canDisconnect) ...[
-              _proxyEndpoints(context),
+            // Without a server list the plan itself holds the target choice.
+            if (homeServers.isEmpty) ...[
+              plan,
               const SizedBox(height: 16),
+              _details(context, session),
+            ] else ...[
+              _details(context, session),
+              const SizedBox(height: 16),
+              plan,
             ],
-            Card(
-              key: const ValueKey('connection-session'),
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      l.connectionSessionTitle,
-                      style: AppTypography.panelTitle,
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      key: const ValueKey('connection-session-runtime'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Icon(
-                            LucideIcons.activity,
-                            size: 18,
-                            color: hasRuntime
-                                ? palette.mutedStrong
-                                : palette.mutedForeground,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _SessionText(
-                                value: runtimeName,
-                                style: AppTypography.rowTitle.copyWith(
-                                  color: hasRuntime
-                                      ? palette.foreground
-                                      : palette.mutedForeground,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              _SessionText(
-                                value: hasRuntime ? locationHealth : null,
-                                style: AppTypography.supporting.copyWith(
-                                  color: palette.mutedForeground,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    trafficBuilder?.call(false) ?? TrafficReadout(view: view),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -405,12 +404,6 @@ class ConnectView extends StatelessWidget {
       ConnectionPhase.disconnecting => l.prototypeDisconnecting,
       ConnectionPhase.failed => l.prototypeConnectionFailed,
     };
-    final startedAt = view.runtime?.startedAt.millisecondsSinceEpoch;
-    final elapsed = startedAt == null
-        ? 0
-        : DateTime.now()
-              .difference(DateTime.fromMillisecondsSinceEpoch(startedAt))
-              .inMinutes;
     final detail = switch (presentationPhase) {
       ConnectionPhase.disconnected => l.prototypeReadyToProtectConnection,
       ConnectionPhase.preparing ||
@@ -419,12 +412,8 @@ class ConnectView extends StatelessWidget {
         view.systemProxyActive
             ? l.desktopSystemProxyActive
             : l.desktopProxyRunning,
-      ConnectionPhase.connected =>
-        elapsed < 1
-            ? l.prototypeJustConnected
-            : elapsed < 60
-            ? l.prototypeProtectedMinutes(elapsed)
-            : l.prototypeProtectedHoursMinutes(elapsed ~/ 60, elapsed % 60),
+      // The clock already says how long the session has been protected.
+      ConnectionPhase.connected => null,
       ConnectionPhase.disconnecting => l.prototypeFinishingConnection,
       ConnectionPhase.failed => connectionFailureMessage(
         l,
@@ -445,138 +434,180 @@ class ConnectView extends StatelessWidget {
         ? l.prototypeCancel
         : failed
         ? l.prototypeTryAgain
-        : l.prototypeConnect;
+        : l.homeConnect;
     final muted = AppTypography.connectStatusDetail.copyWith(
       color: palette.mutedForeground,
+    );
+    final messages = <Widget>[
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          title,
+          style: AppTypography.connectStatusTitle.copyWith(
+            color: failed ? palette.destructive : palette.foreground,
+          ),
+        ),
+      ),
+      if (detail != null && (connected || _busy || failed))
+        Text(
+          detail,
+          style: failed ? muted.copyWith(color: palette.destructive) : muted,
+        ),
+      if (view.issue == 'selectionReset')
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            l.prototypeNameActive(l.prototypeAutomaticSelection),
+            style: AppTypography.metadata,
+          ),
+        ),
+      if (view.failed && !failed)
+        Text(
+          l.prototypeCheckNetwork,
+          style: AppTypography.supporting.copyWith(color: palette.destructive),
+        ),
+    ];
+    final mode = Text(
+      _proxy ? l.desktopLocalProxy : l.prototypeSystemVpn,
+      style: AppTypography.badge.copyWith(color: palette.mutedForeground),
+    );
+    final button = HomeConnectButton(
+      label: action,
+      connected: connected,
+      failed: failed,
+      busy: _busy,
+      onPressed:
+          view.phase == ConnectionPhase.disconnecting ||
+              (pendingChange != null && !view.busy)
+          ? null
+          : onConnection,
+    );
+    Widget clock(double fontSize) => SessionClock(
+      key: const ValueKey('connection-clock'),
+      startedAt: connected ? view.runtime?.startedAt : null,
+      semanticsLabel: l.connectionSessionDuration,
+      fontSize: fontSize,
     );
     return Card(
       key: const ValueKey('connection-status'),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      child: ColoredBox(
-        color: palette.primary.withValues(alpha: .055),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: Column(
-            children: [
-              Text(
-                _proxy ? l.desktopLocalProxy : l.prototypeSystemVpn,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (!_wide(context, constraints)) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: DefaultTextStyle.merge(
                 textAlign: TextAlign.center,
-                style: AppTypography.badge.copyWith(
-                  color: palette.mutedForeground,
+                child: Column(
+                  children: [
+                    mode,
+                    const SizedBox(height: 18),
+                    button,
+                    const SizedBox(height: 22),
+                    clock(56),
+                    const SizedBox(height: 16),
+                    Column(spacing: 8, children: messages),
+                  ],
                 ),
               ),
-              const SizedBox(height: 18),
-              HomeConnectButton(
-                label: action,
-                connected: connected,
-                failed: failed,
-                busy: _busy,
-                onPressed:
-                    view.phase == ConnectionPhase.disconnecting ||
-                        (pendingChange != null && !view.busy)
-                    ? null
-                    : onConnection,
+            );
+          }
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _wideStatusHeight),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        spacing: 24,
+                        children: [
+                          mode,
+                          clock(96),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 8,
+                            children: messages,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  ColoredBox(
+                    color: palette.popover,
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Center(widthFactor: 1, child: button),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 18),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.connectStatusTitle.copyWith(
-                    color: failed
-                        ? palette.destructive
-                        : connected
-                        ? palette.runningText
-                        : palette.foreground,
-                  ),
-                ),
-              ),
-              if (connected || _busy || failed) ...[
-                const SizedBox(height: 6),
-                Text(
-                  detail,
-                  textAlign: TextAlign.center,
-                  style: failed
-                      ? muted.copyWith(color: palette.destructive)
-                      : muted,
-                ),
-              ],
-              if (view.issue == 'selectionReset') ...[
-                const SizedBox(height: 8),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    l.prototypeNameActive(l.prototypeAutomaticSelection),
-                    textAlign: TextAlign.center,
-                    style: AppTypography.metadata,
-                  ),
-                ),
-              ],
-              if (view.failed && !failed) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l.prototypeCheckNetwork,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.supporting.copyWith(
-                    color: palette.destructive,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  /// The primary action with the plan and servers beside it when space allows.
-  Widget _overview(BuildContext context) {
+  /// Servers beside the session and subscriptions when space allows.
+  Widget _details(BuildContext context, Widget sessionCard) {
     final idle = !_busy && pendingChange == null;
-    final side = <Widget>[
+    final servers = homeServers.isEmpty
+        ? null
+        : HomeServersCard(
+            servers: homeServers,
+            changing: pendingChange == 'selection',
+            measuring: measuringLatency,
+            onMeasure: onMeasureLatency,
+            onSelect: idle ? onSelectServer : null,
+            onAll: idle ? onServer : null,
+          );
+    final subscriptions = [
       for (final subscription in homeSubscriptions)
         HomeSubscriptionCard(subscription: subscription),
-      if (homeServers.isNotEmpty)
-        HomeServersCard(
-          servers: homeServers,
-          changing: pendingChange == 'selection',
-          measuring: measuringLatency,
-          onMeasure: onMeasureLatency,
-          onSelect: idle ? onSelectServer : null,
-          onAll: idle ? onServer : null,
-        ),
     ];
-    final status = _status(context);
-    if (side.isEmpty) return status;
+    Widget column(List<Widget> children) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: children,
+    );
+    final session = column([
+      if (view.runtime?.isProxy == true && view.canDisconnect)
+        _proxyEndpoints(context),
+      sessionCard,
+    ]);
+    if (servers == null) return column([session, ...subscriptions]);
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide =
-            constraints.maxWidth >= _wideOverview &&
-            MediaQuery.textScalerOf(context).scale(14) <= 18;
-        final details = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 16,
-          children: side,
-        );
-        return wide
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 4, child: status),
-                  const SizedBox(width: 16),
-                  Expanded(flex: 5, child: details),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [status, const SizedBox(height: 16), details],
-              );
-      },
+      builder: (context, constraints) => column([
+        if (_wide(context, constraints))
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: [
+              Expanded(child: servers),
+              Expanded(child: session),
+            ],
+          )
+        else ...[
+          servers,
+          session,
+        ],
+        ...subscriptions,
+      ]),
     );
   }
 
-  static const _wideOverview = 640.0;
+  static const _wideContent = 640.0;
+  static const _wideStatusHeight = 280.0;
+
+  static bool _wide(BuildContext context, BoxConstraints constraints) =>
+      constraints.maxWidth >= _wideContent &&
+      MediaQuery.textScalerOf(context).scale(14) <= 18;
 }
 
 /// Keep reserved text rows stable while unknown session values are replaced.
@@ -607,25 +638,54 @@ class _SessionText extends StatelessWidget {
   }
 }
 
-class TrafficReadout extends StatelessWidget {
+class TrafficReadout extends StatefulWidget {
   const TrafficReadout({super.key, required this.view, this.desktop = false});
   final ConnectionView view;
   final bool desktop;
+
+  @override
+  State<TrafficReadout> createState() => _TrafficReadoutState();
+}
+
+class _TrafficReadoutState extends State<TrafficReadout>
+    with SecondTicker<TrafficReadout> {
+  final _download = <int>[], _upload = <int>[];
+
+  ConnectionView get view => widget.view;
+
+  @override
+  bool get ticking =>
+      view.phase == ConnectionPhase.connected && view.metricsAvailable;
+
+  @override
+  void onSecond() => setState(() {
+    for (final (samples, speed) in [
+      (_download, view.downloadSpeed),
+      (_upload, view.uploadSpeed),
+    ]) {
+      samples.add(speed);
+      if (samples.length > DotChart.columns) samples.removeAt(0);
+    }
+  });
+
+  @override
+  void didUpdateWidget(TrafficReadout oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (view.phase != ConnectionPhase.connected ||
+        view.runtime?.startedAt != oldWidget.view.runtime?.startedAt) {
+      _download.clear();
+      _upload.clear();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final palette = ColorManager.palette(context);
-    final live =
-        view.phase == ConnectionPhase.connected && view.metricsAvailable;
-    final started = view.phase == ConnectionPhase.connected
-        ? view.runtime?.startedAt
-        : null;
-    final duration = started == null
-        ? null
-        : DateTime.now().difference(started);
-    final elapsed = duration == null
-        ? '—'
-        : '${duration.inHours.toString().padLeft(2, '0')}:${(duration.inMinutes % 60).toString().padLeft(2, '0')}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
+    final live = ticking;
+    final muted = AppTypography.supporting.copyWith(
+      color: palette.mutedForeground,
+    );
     Widget number(String value, TextStyle style) => SizedBox(
       height:
           MediaQuery.textScalerOf(context).scale(style.fontSize!) *
@@ -645,61 +705,60 @@ class TrafficReadout extends StatelessWidget {
       ),
     );
     Widget metric(
+      String arrow,
       String title,
-      String value,
-      String? detail, {
-      required int index,
-    }) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      int speed,
+      int? total,
+      List<int> samples,
+    ) => Container(
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          palette.primary.withValues(alpha: .045 + index * .025),
-          palette.card,
-        ),
-        borderRadius: BorderRadius.circular(12),
+        color: palette.popover,
+        border: Border.all(color: palette.border),
+        borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: AppTypography.supporting.copyWith(
-              color: palette.mutedForeground,
-            ),
+          Row(
+            spacing: 6,
+            children: [
+              ExcludeSemantics(child: Text(arrow, style: muted)),
+              Expanded(child: Text(title, style: muted)),
+            ],
           ),
-          const SizedBox(height: 7),
-          number(value, AppTypography.metric),
-          if (detail != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: number(
-                detail,
-                AppTypography.supporting.copyWith(
-                  color: palette.mutedForeground,
-                ),
-              ),
-            ),
+          const SizedBox(height: 8),
+          number(
+            live ? '${formatTraffic(speed, connection: true)}/s' : '—',
+            AppTypography.metric,
+          ),
+          const SizedBox(height: 12),
+          DotChart(samples: live ? List.of(samples) : const []),
+          const SizedBox(height: 10),
+          number(
+            !live || total == null
+                ? '—'
+                : formatTraffic(total, connection: true),
+            muted,
+          ),
         ],
       ),
     );
     final items = [
       metric(
-        l.prototypeUpload,
-        !live || view.traffic == null
-            ? '—'
-            : formatTraffic(view.traffic!.uplink, connection: true),
-        live ? '${formatTraffic(view.uploadSpeed, connection: true)}/s' : '—',
-        index: 0,
+        '↓',
+        l.prototypeDownload,
+        view.downloadSpeed,
+        view.traffic?.downlink,
+        _download,
       ),
       metric(
-        l.prototypeDownload,
-        !live || view.traffic == null
-            ? '—'
-            : formatTraffic(view.traffic!.downlink, connection: true),
-        live ? '${formatTraffic(view.downloadSpeed, connection: true)}/s' : '—',
-        index: 1,
+        '↑',
+        l.prototypeUpload,
+        view.uploadSpeed,
+        view.traffic?.uplink,
+        _upload,
       ),
-      metric(l.connectionSessionDuration, elapsed, null, index: 2),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -728,7 +787,7 @@ class TrafficReadout extends StatelessWidget {
             );
           },
         ),
-        RuntimeObservatoryReadout(view: view, desktop: desktop),
+        RuntimeObservatoryReadout(view: view, desktop: widget.desktop),
       ],
     );
   }

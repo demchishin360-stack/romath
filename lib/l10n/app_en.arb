@@ -1,5 +1,6 @@
 {
   "navigationHome": "Home",
+  "homeConnect": "Connect",
   "homeMeasureLatency": "Test latency",
   "homeLatency": "{latency} ms",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},

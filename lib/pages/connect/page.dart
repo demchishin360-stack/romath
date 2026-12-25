@@ -44,7 +44,7 @@ class _ConnectPageState extends State<ConnectPage> {
       onChanged: controller.setPageVisible,
       child: Scaffold(
         appBar: PageAppBar(
-          title: Text(AppLocalizations.of(context)!.prototypeConnect),
+          title: Text(AppLocalizations.of(context)!.navigationHome),
           actions: const [AppActivityIndicator()],
         ),
         body: SafeArea(

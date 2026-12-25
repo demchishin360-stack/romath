@@ -1,5 +1,6 @@
 {
   "navigationHome": "خانه",
+  "homeConnect": "اتصال",
   "homeMeasureLatency": "اندازه‌گیری تأخیر",
   "homeLatency": "{latency} میلی‌ثانیه",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},

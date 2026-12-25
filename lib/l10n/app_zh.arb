@@ -1,5 +1,6 @@
 {
   "navigationHome": "首页",
+  "homeConnect": "连接",
   "homeMeasureLatency": "测试延迟",
   "homeLatency": "{latency} 毫秒",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},

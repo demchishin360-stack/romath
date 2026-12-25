@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/core/tools/traffic_format.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
+import 'package:onexray/pages/connect/dot_widgets.dart';
 import 'package:onexray/pages/shared/widgets/button_progress.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/layout.dart';
-import 'package:onexray/pages/theme/motion.dart';
 import 'package:onexray/service/connect/settings.dart';
 import 'package:onexray/service/servers/subscription/user_info.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -39,125 +39,6 @@ class HomeSubscription {
 
   final String name;
   final SubscriptionUserInfo? info;
-}
-
-/// The round primary action. It only presents state; the caller owns the phase.
-class HomeConnectButton extends StatelessWidget {
-  const HomeConnectButton({
-    super.key,
-    required this.label,
-    required this.connected,
-    required this.failed,
-    required this.busy,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool connected, failed, busy;
-  final VoidCallback? onPressed;
-
-  static const _ring = 184.0;
-  static const _button = 152.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = ColorManager.palette(context);
-    final accent = failed
-        ? palette.destructive
-        : connected
-        ? palette.running
-        : palette.primarySolid;
-    final fill = connected ? palette.running : palette.primarySolid;
-    final foreground = connected
-        ? palette.runningForeground
-        : palette.primaryForeground;
-    final still = AppMotion.reducedOf(context);
-    return SizedBox.square(
-      dimension: _ring,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned.fill(
-            child: AnimatedContainer(
-              duration: AppMotion.durationOf(
-                context,
-                const Duration(milliseconds: 220),
-              ),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: accent.withValues(alpha: .12),
-                border: Border.all(
-                  color: accent.withValues(alpha: busy ? .18 : .42),
-                  width: 2,
-                ),
-              ),
-            ),
-          ),
-          if (busy && !still)
-            Positioned.fill(
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: palette.primary,
-              ),
-            ),
-          SizedBox.square(
-            dimension: _button,
-            child: FilledButton(
-              onPressed: onPressed,
-              style: ButtonStyle(
-                backgroundColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.disabled)) {
-                    return Color.alphaBlend(
-                      fill.withValues(alpha: .52),
-                      palette.card,
-                    );
-                  }
-                  return states.contains(WidgetState.hovered) ||
-                          states.contains(WidgetState.pressed)
-                      ? Color.alphaBlend(
-                          palette.foreground.withValues(alpha: .1),
-                          fill,
-                        )
-                      : fill;
-                }),
-                foregroundColor: WidgetStatePropertyAll(foreground),
-                shape: WidgetStateProperty.resolveWith(
-                  (states) => CircleBorder(
-                    side: states.contains(WidgetState.focused)
-                        ? BorderSide(color: palette.foreground, width: 3)
-                        : BorderSide.none,
-                  ),
-                ),
-                padding: const WidgetStatePropertyAll(EdgeInsets.all(14)),
-                elevation: const WidgetStatePropertyAll(0),
-                textStyle: WidgetStatePropertyAll(AppTypography.connectButton),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    busy
-                        ? (still ? LucideIcons.loaderCircle : LucideIcons.x)
-                        : LucideIcons.power,
-                    size: 44,
-                  ),
-                  const SizedBox(height: 8),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: const TextStyle(fontFamily: AppFontFamily.sans),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class HomeSubscriptionCard extends StatelessWidget {
@@ -294,15 +175,10 @@ class HomeSubscriptionCard extends StatelessWidget {
       ),
       if (fraction != null) ...[
         const SizedBox(height: 14),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: fraction,
-            minHeight: 8,
-            color: trafficWarning ? palette.restarting : palette.primary,
-            backgroundColor: palette.muted,
-            semanticsLabel: l.subscriptionPackageUsed,
-          ),
+        DotProgress(
+          value: fraction,
+          warning: trafficWarning,
+          semanticsLabel: l.subscriptionPackageUsed,
         ),
       ],
       const SizedBox(height: 10),
@@ -427,7 +303,7 @@ class HomeServersCard extends StatelessWidget {
     final selected = server.selected;
     final radius = BorderRadius.circular(AppRadii.control);
     final muted = AppTypography.supporting.copyWith(
-      color: palette.mutedForeground,
+      color: selected ? palette.primaryForeground : palette.mutedForeground,
     );
     final latency = server.latency;
     final health = latency == null ? server.health : null;
@@ -441,13 +317,8 @@ class HomeServersCard extends StatelessWidget {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? palette.selectedSurface : Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: selected
-                ? BorderSide(color: palette.primary.withValues(alpha: .35))
-                : BorderSide.none,
-          ),
+          color: selected ? palette.primarySolid : Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: radius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: selected || onSelect == null
@@ -468,7 +339,7 @@ class HomeServersCard extends StatelessWidget {
                           : LucideIcons.zap,
                       size: 18,
                       color: selected
-                          ? palette.primaryText
+                          ? palette.primaryForeground
                           : palette.mutedForeground,
                     ),
                     const SizedBox(width: 12),
@@ -482,7 +353,7 @@ class HomeServersCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.rowTitle.copyWith(
                               color: selected
-                                  ? palette.primaryText
+                                  ? palette.primaryForeground
                                   : palette.foreground,
                             ),
                           ),
@@ -505,7 +376,9 @@ class HomeServersCard extends StatelessWidget {
                       Text(
                         AppLocalizations.of(context)!.homeLatency(latency),
                         style: AppTypography.control.copyWith(
-                          color: latency <= _fastLatency
+                          color: selected
+                              ? palette.primaryForeground
+                              : latency <= _fastLatency
                               ? palette.runningText
                               : palette.restartingText,
                         ),
@@ -516,7 +389,7 @@ class HomeServersCard extends StatelessWidget {
                       Icon(
                         LucideIcons.circleCheck,
                         size: 18,
-                        color: palette.primaryText,
+                        color: palette.primaryForeground,
                       ),
                     ],
                   ],

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
+import 'package:onexray/pages/connect/dot_widgets.dart';
 import 'package:onexray/pages/connect/home_cards.dart';
 import 'package:onexray/pages/connect/view.dart';
 import 'package:onexray/pages/theme/theme.dart';
@@ -206,12 +207,7 @@ void main() {
     expect(find.textContaining('75 GB'), findsOneWidget);
     expect(find.textContaining('25 GB'), findsOneWidget);
     expect(find.text('Expires in 20 days'), findsOneWidget);
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-          .value,
-      .25,
-    );
+    expect(tester.widget<DotProgress>(find.byType(DotProgress)).value, .25);
   });
 
   testWidgets('unlimited, spent, expired and unreported plans stay truthful', (
@@ -231,19 +227,14 @@ void main() {
     var l = await pump(info(used: _gib, total: 0));
     expect(find.text(l.subscriptionPackageUnlimited), findsOneWidget);
     expect(find.text(l.subscriptionPackageNoExpiry), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(DotProgress), findsNothing);
 
     l = await pump(
       info(used: 2 * _gib, total: _gib, expires: const Duration(days: -1)),
     );
     expect(find.text(l.subscriptionPackageExhausted), findsOneWidget);
     expect(find.text(l.subscriptionPackageExpired), findsOneWidget);
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-          .value,
-      1,
-    );
+    expect(tester.widget<DotProgress>(find.byType(DotProgress)).value, 1);
 
     l = await pump(null);
     expect(find.text(l.homeSubscriptionNoData), findsOneWidget);

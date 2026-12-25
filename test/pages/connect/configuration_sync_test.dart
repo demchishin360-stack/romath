@@ -267,9 +267,7 @@ void main() {
           final connected = fixture.connect.stream.firstWhere(
             (state) => state.connectionView.phase == ConnectionPhase.connected,
           );
-          await tester.tap(
-            find.widgetWithText(FilledButton, l.prototypeConnect),
-          );
+          await tester.tap(find.widgetWithText(FilledButton, l.homeConnect));
           await connected.timeout(const Duration(seconds: 5));
         });
         // The connected status has a persistent animation; render its transition

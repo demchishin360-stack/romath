@@ -291,16 +291,16 @@ void main() {
           disableAnimations: disableAnimations,
         ),
       );
+      // Let one-off button transitions end; only the ring may keep moving.
       await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
       final l = AppLocalizations.of(tester.element(find.byType(ConnectView)))!;
       expect(find.text(l.connectionPreparing), findsOneWidget);
       expect(
-        find.byType(CircularProgressIndicator),
-        reduceMotion || disableAnimations ? findsNothing : findsOneWidget,
-      );
-      expect(
-        find.byIcon(LucideIcons.loaderCircle),
-        reduceMotion || disableAnimations ? findsOneWidget : findsNothing,
+        tester.hasRunningAnimations,
+        !reduceMotion && !disableAnimations,
+        reason: 'the ring spins only when motion is allowed',
       );
       final action = find.byType(FilledButton);
       expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
@@ -460,7 +460,7 @@ void main() {
         final readout = find.byType(TrafficReadout);
         expect(
           find.descendant(of: readout, matching: find.text('—')),
-          findsNWidgets(5),
+          findsNWidgets(4),
         );
         for (final stale in ['1 KB/s', '2 KB/s', '0 B/s', '00:00:00']) {
           expect(
@@ -493,7 +493,7 @@ void main() {
           ConnectionPhase.failed => l.prototypeConnectionFailed,
         };
         final action = switch (phase) {
-          ConnectionPhase.disconnected => l.prototypeConnect,
+          ConnectionPhase.disconnected => l.homeConnect,
           ConnectionPhase.preparing ||
           ConnectionPhase.connecting => l.prototypeCancel,
           ConnectionPhase.connected => l.prototypeDisconnect,

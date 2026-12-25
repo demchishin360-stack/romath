@@ -1,5 +1,6 @@
 {
   "navigationHome": "Главная",
+  "homeConnect": "Включить",
   "homeMeasureLatency": "Измерить задержку",
   "homeLatency": "{latency} мс",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},

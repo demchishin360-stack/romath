@@ -294,6 +294,8 @@ abstract final class AppTypography {
 
   static final connectStatusTitle = _style(26, 600);
   static final connectStatusDetail = _style(13, 400);
+  static final homeAction = _style(20, 400);
+  static final homeClock = _style(56, 400).copyWith(height: 1);
   static final connectButton = _style(14, 600);
   static final connectCaption = _style(12, 600);
   static final connectChoiceLabel = _style(12, 500);

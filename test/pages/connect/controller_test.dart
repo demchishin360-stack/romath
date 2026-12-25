@@ -19,6 +19,7 @@ import 'package:onexray/core/pigeon/messages.g.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/service/settings/language/locale.dart';
 import 'package:onexray/pages/connect/controller.dart';
+import 'package:onexray/pages/connect/dot_widgets.dart';
 import 'package:onexray/pages/connect/provider_picker.dart';
 import 'package:onexray/pages/connect/view.dart';
 import 'package:onexray/pages/connect/target_picker.dart';
@@ -1351,7 +1352,7 @@ void main() {
             await tester.tap(action);
             await tester.tap(action);
             await tester.pump();
-            expect(find.byType(CircularProgressIndicator), findsWidgets);
+            expect(_connectButton(tester).busy, isTrue);
             expect(coordinator.state.value.phase, phase);
             expect(
               tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
@@ -1365,7 +1366,7 @@ void main() {
             gate.complete();
             await tester.pumpAndSettle();
           }
-          expect(find.byType(CircularProgressIndicator), findsNothing);
+          expect(_connectButton(tester).busy, isFalse);
           expect(
             tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
             isNotNull,
@@ -1400,7 +1401,7 @@ void main() {
       gate.completeError(const ConnectionHostException('runtimeUnavailable'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(_connectButton(tester).busy, isFalse);
       expect(coordinator.state.value.phase, phase);
       expect(
         tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
@@ -1844,3 +1845,6 @@ List<_CatalogController> _catalogControllers(
     ),
   ];
 }
+
+HomeConnectButton _connectButton(WidgetTester tester) =>
+    tester.widget(find.byType(HomeConnectButton));
