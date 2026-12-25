@@ -1,6 +1,13 @@
 {
   "navigationHome": "خانه",
   "homeConnect": "اتصال",
+  "routingLinkTitle": "مسیریابی با پیوند",
+  "routingLinkDescription": "پیوند مسیریابی Happ یا INCY را جای‌گذاری کنید. قوانین و فهرست سایت‌ها یک‌جا افزوده می‌شوند.",
+  "routingLinkPaste": "جای‌گذاری از کلیپ‌بورد",
+  "routingLinkInvalid": "این پیوند مسیریابی نیست. آن را دوباره کامل کپی کنید.",
+  "routingLinkAdded": "مسیریابی افزوده شد: {name}",
+  "routingBlockAds": "مسدود کردن تبلیغات و ردیاب‌ها",
+  "routingBlockAdsHint": "ممکن است برخی سایت‌ها را خراب کند",
   "serverDetails": "جزئیات سرور",
   "connectionOtherVpnActive": "یک VPN دیگر روشن است. آن را خاموش کنید و دوباره متصل شوید.",
   "homeMeasureLatency": "اندازه‌گیری تأخیر",

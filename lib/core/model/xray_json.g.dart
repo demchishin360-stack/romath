@@ -113,6 +113,7 @@ XrayDns _$XrayDnsFromJson(Map<String, dynamic> json) => XrayDns(
   disableCache: json['disableCache'] as bool?,
   disableFallback: json['disableFallback'] as bool?,
   disableFallbackIfMatch: json['disableFallbackIfMatch'] as bool?,
+  hosts: json['hosts'] as Map<String, dynamic>?,
 );
 
 Map<String, dynamic> _$XrayDnsToJson(XrayDns instance) => <String, dynamic>{
@@ -120,6 +121,7 @@ Map<String, dynamic> _$XrayDnsToJson(XrayDns instance) => <String, dynamic>{
   'disableCache': ?instance.disableCache,
   'disableFallback': ?instance.disableFallback,
   'disableFallbackIfMatch': ?instance.disableFallbackIfMatch,
+  'hosts': ?instance.hosts,
 };
 
 XrayFakeDns _$XrayFakeDnsFromJson(Map<String, dynamic> json) => XrayFakeDns(

@@ -88,6 +88,7 @@ abstract final class RoutingDns {
     return XrayDns(
       disableCache: options.disableCache,
       disableFallbackIfMatch: options.sameExitOnly,
+      hosts: options.hosts.isEmpty ? null : Map.of(options.hosts),
       servers: [
         for (final block in blocks) ...[
           if (fakeDns && !block.direct)

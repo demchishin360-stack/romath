@@ -15,11 +15,12 @@ import 'package:onexray/service/connect/runtime.dart';
 import 'package:onexray/service/connect/runtime_host.dart';
 import 'package:onexray/service/connect/routing/custom/state.dart';
 import 'package:onexray/service/connect/routing/custom/state_db.dart';
+import 'package:onexray/service/connect/routing/link/importer.dart';
 import 'package:onexray/service/connect/settings.dart';
 import 'package:onexray/service/settings/language/locale.dart';
 import 'package:onexray/service/shared/event_bus/service.dart';
 import 'package:shadcn_ui/shadcn_ui.dart'
-    show ShadButton, ShadTheme, ShadToaster;
+    show LucideIcons, ShadTheme, ShadToaster;
 
 const _waitTimeout = Duration(seconds: 5);
 
@@ -101,9 +102,8 @@ void main() {
   }
 
   bool useEnabled(WidgetTester tester, String key) {
-    final widget = tester.widget(find.byKey(ValueKey(key)));
-    // Selected routes have a status badge instead of a disabled action.
-    return widget is ShadButton && widget.enabled;
+    // The selected route is a highlighted row without an action.
+    return tester.widget<InkWell>(find.byKey(ValueKey(key))).onTap != null;
   }
 
   testWidgets(
@@ -139,10 +139,13 @@ void main() {
       for (final label in [l.prototypeEdit, l.prototypeDelete]) {
         final action = find.descendant(
           of: broken,
-          matching: find.widgetWithText(ShadButton, label),
+          matching: find.widgetWithIcon(
+            IconButton,
+            label == l.prototypeEdit ? LucideIcons.pencil : LucideIcons.trash2,
+          ),
         );
         expect(action, findsOneWidget);
-        expect(tester.widget<ShadButton>(action).enabled, isTrue);
+        expect(tester.widget<IconButton>(action).onPressed, isNotNull);
       }
       await tester.runAsync(() async {
         await tester.tap(find.byKey(const ValueKey('routing-use-smart')));
@@ -341,4 +344,85 @@ void main() {
     expect(controller!.state.failed, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a pasted link is stored, selected and follows the ad switch', (
+    tester,
+  ) async {
+    late int linkedId;
+    await tester.runAsync(() async {
+      controller = RoutingPageController(
+        database: db,
+        coordinator: coordinator,
+        linkImporter: _Importer(db, coordinator, () async {
+          linkedId = await db.routingProfileDao.insertRow(
+            RoutingProfileState(name: 'Linked route').insertCompanion,
+          );
+          return linkedId;
+        }),
+      );
+      await controller!.load().timeout(_waitTimeout);
+    });
+    await pumpPage(tester);
+    final l = AppLocalizations.of(tester.element(find.byType(RoutingPage)))!;
+    final field = find.byKey(const ValueKey('routing-link-field'));
+    final add = find.byKey(const ValueKey('routing-link-add'));
+    expect(find.text(l.routingLinkPaste), findsOneWidget);
+
+    await tester.enterText(field, 'not a link');
+    await tester.pumpAndSettle();
+    expect(find.text(l.routingLinkPaste), findsNothing);
+    await tester.runAsync(() async {
+      await tester.tap(add);
+      await waitFor((s) => !s.busy && s.error != null);
+    });
+    await tester.pumpAndSettle();
+    expect(find.text(l.routingLinkInvalid), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, 'not a link');
+
+    await tester.enterText(field, 'happ://routing/onadd/e30');
+    await tester.runAsync(() async {
+      await tester.tap(add);
+      await waitFor(
+        (s) =>
+            !s.busy &&
+            s.configuration?.connection.trafficMode == TrafficMode.custom,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(controller!.state.configuration!.connection.customId, linkedId);
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(useEnabled(tester, 'routing-use-profile-$linkedId'), isFalse);
+
+    expect(controller!.blockAds, isFalse);
+    await tester.runAsync(() async {
+      await controller!.setBlockAds(
+        tester.element(find.byType(RoutingPage)),
+        true,
+      );
+    });
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(controller!.blockAds, isTrue);
+    expect(controller!.state.configuration!.connection.customId, linkedId);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _Importer extends RoutingLinkImporter {
+  _Importer(
+    AppDatabase db,
+    ConnectionCoordinator coordinator,
+    this.store,
+  ) : super(database: db, coordinator: coordinator);
+
+  final Future<int> Function() store;
+
+  @override
+  Future<RoutingLinkResult?> add(
+    String text, {
+    required Future<bool> Function() confirmReconnect,
+  }) async {
+    if (!text.startsWith('happ://')) throw const FormatException();
+    return (id: await store(), activate: true);
+  }
 }

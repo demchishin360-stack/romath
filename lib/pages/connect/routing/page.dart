@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/connect/routing/controller.dart';
+import 'package:onexray/pages/connect/routing/link_card.dart';
 import 'package:onexray/pages/main/navigation.dart';
+import 'package:onexray/pages/servers/server_blocks.dart';
 import 'package:onexray/pages/shared/widgets/page_app_bar.dart';
 import 'package:onexray/pages/shared/widgets/setting_row.dart';
 import 'package:onexray/pages/shared/widgets/settings_page.dart';
@@ -85,12 +87,21 @@ class _RoutingPageState extends State<RoutingPage> {
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 20,
+                      spacing: 14,
                       children: [
                         if (state.completeConfiguration)
                           ShadAlert(
                             icon: const Icon(LucideIcons.info, size: 18),
                             description: Text(l.routingStoredPreferenceNotice),
+                          ),
+                        RoutingLinkCard(
+                          adding: state.addingLink,
+                          enabled: !state.busy,
+                          onAdd: (text) => controller.addLink(context, text),
+                        ),
+                        if (state.error != null)
+                          ShadAlert.destructive(
+                            description: SelectableText(state.error!),
                           ),
                         _choice(
                           context,
@@ -140,7 +151,12 @@ class _RoutingPageState extends State<RoutingPage> {
                                 ? l.prototypeTemporarilyUnavailable
                                 : row.advanced
                                 ? l.routingAdvancedJson
-                                : '${l.routingNormalConfiguration} · ${l.prototypeRuleCount(controller.configurationFor(row)?.ruleCount ?? 0)}',
+                                : l.prototypeRuleCount(
+                                    controller
+                                            .configurationFor(row)
+                                            ?.ruleCount ??
+                                        0,
+                                  ),
                             canUse: controller.canUseProfile(row.id),
                             useKey: ValueKey('routing-use-profile-${row.id}'),
                             diagnostic: state.profileErrors[row.id] == null
@@ -171,6 +187,24 @@ class _RoutingPageState extends State<RoutingPage> {
                             children: const [],
                           ),
                         SettingSection(
+                          title: '',
+                          padding: EdgeInsets.zero,
+                          children: [
+                            SwitchSettingRow(
+                              key: const ValueKey('routing-block-ads'),
+                              title: l.routingBlockAds,
+                              subtitle: l.routingBlockAdsHint,
+                              value: controller.blockAds,
+                              onChanged:
+                                  state.busy ||
+                                      settings.trafficMode == TrafficMode.allVpn
+                                  ? null
+                                  : (value) =>
+                                        controller.setBlockAds(context, value),
+                            ),
+                          ],
+                        ),
+                        SettingSection(
                           title: l.prototypeRoutingData,
                           padding: EdgeInsets.zero,
                           children: [
@@ -188,22 +222,20 @@ class _RoutingPageState extends State<RoutingPage> {
                             ),
                           ],
                         ),
-                        if (state.failed || state.error != null) ...[
+                        if (state.failed) ...[
                           ShadAlert.destructive(
                             description: SelectableText(
-                              state.error ??
-                                  appFailureMessage(l, state.failure),
+                              appFailureMessage(l, state.failure),
                             ),
                           ),
-                          if (state.failed)
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: ShadButton.outline(
-                                enabled: !state.busy,
-                                onPressed: controller.load,
-                                child: Text(l.prototypeRetry),
-                              ),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: ShadButton.outline(
+                              enabled: !state.busy,
+                              onPressed: controller.load,
+                              child: Text(l.prototypeRetry),
                             ),
+                          ),
                         ],
                       ],
                     ),
@@ -230,128 +262,92 @@ class _RoutingPageState extends State<RoutingPage> {
   }) {
     final l = AppLocalizations.of(context)!;
     final palette = ColorManager.palette(context);
+    final busy = controller.state.busy;
     return Semantics(
       key: key,
       selected: selected,
-      child: ShadCard(
-        width: double.infinity,
-        radius: BorderRadius.circular(AppRadii.card),
-        shadows: const [],
-        backgroundColor: selected ? palette.selectedSurface : palette.card,
-        border: ShadBorder.all(
-          color: selected
-              ? palette.primary.withValues(alpha: .2)
-              : palette.border,
+      child: Material(
+        color: selected ? palette.primarySolid : palette.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          side: BorderSide(
+            color: selected ? palette.primarySolid : palette.border,
+          ),
         ),
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) => Row(
-                crossAxisAlignment: description == null
-                    ? CrossAxisAlignment.center
-                    : CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      end: 12,
-                      top: description == null ? 0 : 2,
-                    ),
-                    child: Icon(
-                      icon,
-                      size: 20,
-                      color: selected ? palette.primary : palette.mutedStrong,
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 4,
-                      children: [
-                        Text(title, style: AppTypography.sectionTitle),
-                        if (description != null)
-                          Text(
-                            description,
-                            style: AppTypography.supporting.copyWith(
-                              color: palette.mutedForeground,
+        clipBehavior: Clip.antiAlias,
+        // Handlers keep the outer context, so dialogs use the normal theme.
+        child: SelectedRowTheme(
+          selected: selected,
+          builder: (context) {
+            final colors = ColorManager.palette(context);
+            Widget action(
+              String label,
+              IconData icon,
+              VoidCallback onPressed,
+            ) => IconButton(
+              tooltip: label,
+              onPressed: busy ? null : onPressed,
+              icon: Icon(icon, size: 18),
+            );
+            return InkWell(
+              key: useKey,
+              onTap: selected || busy || !canUse ? null : onUse,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 64),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 8, 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        selected ? LucideIcons.circleCheck : icon,
+                        size: 20,
+                        color: selected
+                            ? colors.foreground
+                            : colors.mutedForeground,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 4,
+                          children: [
+                            Text(
+                              title,
+                              style: AppTypography.sectionTitle.copyWith(
+                                color: colors.foreground,
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
+                            if (description != null)
+                              Text(
+                                description,
+                                style: AppTypography.supporting.copyWith(
+                                  color: colors.mutedForeground,
+                                ),
+                              ),
+                            if (diagnostic != null)
+                              Semantics(
+                                liveRegion: true,
+                                child: SelectableText(
+                                  diagnostic,
+                                  style: AppTypography.supporting.copyWith(
+                                    color: colors.destructive,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (onEdit != null)
+                        action(l.prototypeEdit, LucideIcons.pencil, onEdit),
+                      if (onDelete != null)
+                        action(l.prototypeDelete, LucideIcons.trash2, onDelete),
+                    ],
                   ),
-                  if (selected)
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: constraints.maxWidth * .42,
-                      ),
-                      child: Container(
-                        key: useKey,
-                        margin: const EdgeInsetsDirectional.only(start: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.selectedSurface,
-                          borderRadius: BorderRadius.circular(AppRadii.control),
-                        ),
-                        child: Tooltip(
-                          message: l.prototypeCurrentSelection,
-                          child: Icon(
-                            LucideIcons.circleCheck,
-                            size: 20,
-                            color: palette.primaryText,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (diagnostic != null)
-              Semantics(
-                liveRegion: true,
-                child: SelectableText(
-                  diagnostic,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: palette.destructive),
                 ),
               ),
-            if (!selected || onEdit != null || onDelete != null)
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (!selected)
-                    ShadButton.outline(
-                      key: useKey,
-                      size: ShadButtonSize.sm,
-                      enabled: !controller.state.busy && canUse,
-                      onPressed: onUse,
-                      leading: const Icon(LucideIcons.check, size: 16),
-                      child: Text(l.prototypeUse),
-                    ),
-                  if (onEdit != null)
-                    ShadButton.outline(
-                      size: ShadButtonSize.sm,
-                      enabled: !controller.state.busy,
-                      onPressed: onEdit,
-                      leading: const Icon(LucideIcons.pencil, size: 16),
-                      child: Text(l.prototypeEdit),
-                    ),
-                  if (onDelete != null)
-                    ShadButton.outline(
-                      size: ShadButtonSize.sm,
-                      enabled: !controller.state.busy,
-                      onPressed: onDelete,
-                      leading: const Icon(LucideIcons.trash2, size: 16),
-                      child: Text(l.prototypeDelete),
-                    ),
-                ],
-              ),
-          ],
+            );
+          },
         ),
       ),
     );

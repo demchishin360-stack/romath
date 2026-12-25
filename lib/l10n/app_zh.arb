@@ -1,6 +1,13 @@
 {
   "navigationHome": "首页",
   "homeConnect": "连接",
+  "routingLinkTitle": "通过链接设置路由",
+  "routingLinkDescription": "粘贴 Happ 或 INCY 路由链接，规则和站点列表会一并添加。",
+  "routingLinkPaste": "从剪贴板粘贴",
+  "routingLinkInvalid": "这不是路由链接，请重新完整复制。",
+  "routingLinkAdded": "已添加路由：{name}",
+  "routingBlockAds": "拦截广告和跟踪器",
+  "routingBlockAdsHint": "可能影响部分网站",
   "serverDetails": "服务器详情",
   "connectionOtherVpnActive": "另一个 VPN 已开启。请将其关闭后重新连接。",
   "homeMeasureLatency": "测试延迟",

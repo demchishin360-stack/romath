@@ -111,12 +111,14 @@ class XrayDns {
   bool? disableCache;
   bool? disableFallback;
   bool? disableFallbackIfMatch;
+  Map<String, dynamic>? hosts;
 
   XrayDns({
     this.servers,
     this.disableCache,
     this.disableFallback,
     this.disableFallbackIfMatch,
+    this.hosts,
   });
 
   factory XrayDns.fromJson(Map<String, dynamic> json) =>

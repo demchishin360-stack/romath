@@ -1,6 +1,20 @@
 {
   "navigationHome": "Home",
   "homeConnect": "Connect",
+  "routingLinkTitle": "Routing by link",
+  "routingLinkDescription": "Paste a Happ or INCY routing link. Its rules and site lists are added in one go.",
+  "routingLinkPaste": "Paste from clipboard",
+  "routingLinkInvalid": "This is not a routing link. Copy it again in full.",
+  "routingLinkAdded": "Routing added: {name}",
+  "@routingLinkAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "routingBlockAds": "Block ads and trackers",
+  "routingBlockAdsHint": "May break some sites",
   "serverDetails": "Server details",
   "connectionOtherVpnActive": "Another VPN is on. Turn it off, then connect again.",
   "homeMeasureLatency": "Test latency",

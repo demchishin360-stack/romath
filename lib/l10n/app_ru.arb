@@ -1,6 +1,13 @@
 {
   "navigationHome": "Главная",
   "homeConnect": "Включить",
+  "routingLinkTitle": "Маршрутизация по ссылке",
+  "routingLinkDescription": "Вставьте ссылку на маршрутизацию Happ или INCY. Правила и списки сайтов добавятся сами.",
+  "routingLinkPaste": "Вставить из буфера",
+  "routingLinkInvalid": "Это не ссылка на маршрутизацию. Скопируйте её целиком ещё раз.",
+  "routingLinkAdded": "Маршрутизация добавлена: {name}",
+  "routingBlockAds": "Блокировать рекламу и трекеры",
+  "routingBlockAdsHint": "Может ломать некоторые сайты",
   "serverDetails": "Подробнее о сервере",
   "connectionOtherVpnActive": "Включён другой VPN. Отключите его и подключитесь снова.",
   "homeMeasureLatency": "Измерить задержку",

@@ -15,6 +15,7 @@ import 'package:onexray/service/connect/routing/custom/state.dart';
 import 'package:onexray/service/connect/routing/custom/configuration.dart';
 import 'package:onexray/service/connect/routing/custom/advanced.dart';
 import 'package:onexray/service/connect/routing/dns.dart';
+import 'package:onexray/service/connect/routing/link/profile.dart';
 import 'package:onexray/service/connect/routing/dns_forwarding.dart';
 import 'package:onexray/service/connect/routing/options.dart';
 import 'package:onexray/service/servers/outbound/map.dart';
@@ -261,6 +262,12 @@ class ConnectionCompiler {
     }
   }
 
+  static XrayRoutingRule get _adsRule => XrayRoutingRule(
+    ruleTag: 'app-smart-ads',
+    domain: ['geosite:CATEGORY-ADS-ALL'],
+    outboundTag: 'block',
+  );
+
   /// The editor and runtime share these exact built-in rules and their order.
   static List<XrayRoutingRule> smartRules(
     SmartRoutingSettings smart,
@@ -278,12 +285,7 @@ class ConnectionCompiler {
       ...regions.ipRules(smart.directRegions),
     }.toList();
     return [
-      if (smart.blockAds)
-        XrayRoutingRule(
-          ruleTag: 'app-smart-ads',
-          domain: ['geosite:CATEGORY-ADS-ALL'],
-          outboundTag: 'block',
-        ),
+      if (smart.blockAds) _adsRule,
       if (smart.directWindows)
         XrayRoutingRule(
           ruleTag: 'app-smart-github',
@@ -419,10 +421,21 @@ class ConnectionCompiler {
           smartRules(settings.smart, regions, platform: options.platform),
         );
       } else if (settings.trafficMode == TrafficMode.custom) {
-        for (final (index, rule) in ordinary!.rules.indexed) {
+        final linked = ordinary!.rules.any(
+          (rule) => rule.ruleTag == LinkedRoutingProfile.adsRuleTag,
+        );
+        if (settings.smart.blockAds && !linked) rules.add(_adsRule);
+        for (final (index, rule) in ordinary.rules.indexed) {
+          if (rule.ruleTag == LinkedRoutingProfile.adsRuleTag &&
+              !settings.smart.blockAds) {
+            continue;
+          }
           rules.add(rule.xrayJson..ruleTag = 'app-custom-$index');
         }
       }
+      final directRest =
+          settings.trafficMode == TrafficMode.custom &&
+          ordinary!.rules.any((rule) => rule.isDirectRest);
       final chains = _buildProxyChains(entries, finalExit, nodeTags);
       final entriesOutbounds = chains.entries;
       final exits = chains.exits;
@@ -490,6 +503,9 @@ class ConnectionCompiler {
           if (routeApns)
             XrayRoutingRule(domain: _apnsDomains, balancerTag: 'proxy'),
           ...rules,
+          // Names left to a direct default are resolved where they are used.
+          if (directRest)
+            XrayRoutingRule(domain: ['regexp:.+'], outboundTag: 'direct'),
         ],
         directEnabled:
             !allVpn && (ordinary != null || settings.smart.directDns),
@@ -533,7 +549,13 @@ class ConnectionCompiler {
         dns: dns,
         fakedns: FakeDns.poolsFor(dns),
         routing: XrayRouting(
-          domainStrategy: allVpn ? 'AsIs' : 'IPIfNonMatch',
+          domainStrategy: allVpn
+              ? 'AsIs'
+              // A rule for all remaining traffic always matches, so addresses
+              // must be known before it rather than after a failed first pass.
+              : directRest
+              ? 'IPOnDemand'
+              : 'IPIfNonMatch',
           balancers: [selection.balancer],
           rules: [
             if (bootstrapDomains.isNotEmpty)

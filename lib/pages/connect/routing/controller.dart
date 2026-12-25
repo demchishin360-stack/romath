@@ -15,6 +15,7 @@ import 'package:onexray/service/connect/runtime.dart';
 import 'package:onexray/service/connect/routing/custom/configuration.dart';
 import 'package:onexray/service/connect/routing/custom/editor.dart';
 import 'package:onexray/service/connect/routing/custom/service.dart';
+import 'package:onexray/service/connect/routing/link/importer.dart';
 import 'package:onexray/service/connect/settings.dart';
 import 'package:onexray/service/advanced/platform_policy.dart';
 import 'package:onexray/service/shared/failure.dart';
@@ -26,6 +27,7 @@ class RoutingPageState {
   final Map<int, Object> profileErrors;
   final bool completeConfiguration;
   final bool busy;
+  final bool addingLink;
   final bool failed;
   final String? error;
   final Object? failure;
@@ -37,6 +39,7 @@ class RoutingPageState {
     this.profileErrors = const {},
     this.completeConfiguration = false,
     this.busy = false,
+    this.addingLink = false,
     this.failed = false,
     this.error,
     this.failure,
@@ -57,13 +60,18 @@ class RoutingPageController extends PageCubit<RoutingPageState> {
   int _loadRevision = 0, _configurationRevision = 0, _profilesRevision = 0;
   int _operationRevision = 0;
   final Future<List<RoutingProfileData>> Function()? readProfiles;
+  final RoutingLinkImporter linkImporter;
 
   RoutingPageController({
     AppDatabase? database,
     ConnectionCoordinator? coordinator,
     this.readProfiles,
+    RoutingLinkImporter? linkImporter,
   }) : db = database ?? AppDatabase(),
        coordinator = coordinator ?? ConnectionCoordinator.instance,
+       linkImporter =
+           linkImporter ??
+           RoutingLinkImporter(database: database, coordinator: coordinator),
        super(const RoutingPageState()) {
     this.coordinator.state.addListener(_runtimeChanged);
     load();
@@ -76,6 +84,7 @@ class RoutingPageController extends PageCubit<RoutingPageState> {
     Map<int, Object>? profileErrors,
     bool? completeConfiguration,
     bool? busy,
+    bool? addingLink,
     bool? failed,
     Object? error = _unchanged,
     Object? failure = _unchanged,
@@ -89,6 +98,7 @@ class RoutingPageController extends PageCubit<RoutingPageState> {
       completeConfiguration:
           completeConfiguration ?? state.completeConfiguration,
       busy: busy ?? state.busy,
+      addingLink: addingLink ?? state.addingLink,
       failed: failed ?? state.failed,
       error: identical(error, _unchanged) ? state.error : error as String?,
       failure: identical(failure, _unchanged) ? state.failure : failure,
@@ -288,6 +298,97 @@ class RoutingPageController extends PageCubit<RoutingPageState> {
     }
   }
 
+  /// Adds or updates the route behind [text] and switches to it when its link
+  /// asks for that. Returns whether the route was stored.
+  Future<bool> addLink(BuildContext context, String text) async {
+    if (state.busy) return false;
+    final l = AppLocalizations.of(context)!;
+    final operation = ++_operationRevision;
+    _update(busy: true, addingLink: true, error: null);
+    RoutingLinkResult? added;
+    try {
+      added = await linkImporter.add(
+        text,
+        confirmReconnect: () async =>
+            context.mounted &&
+            isPageActive &&
+            await showApplyAndReconnectDialog(
+              context,
+              label: l.navigationRouting,
+            ),
+      );
+    } catch (failure) {
+      if (isPageActive && operation == _operationRevision) {
+        _update(
+          error: switch (failure) {
+            CustomRoutingEditorException(reason: 'limit') =>
+              l.prototypeCustomRouteLimit,
+            CustomRoutingEditorException(reason: 'duplicate') =>
+              l.prototypeRouteNameUnique,
+            FormatException() => l.routingLinkInvalid,
+            _ => appFailureMessage(l, failure, operation: l.buttonSaveFailed),
+          },
+        );
+      }
+    } finally {
+      if (operation == _operationRevision) {
+        _update(busy: false, addingLink: false);
+      }
+    }
+    if (added == null || !isPageActive) return added != null;
+    _receiveProfiles(await db.routingProfileDao.allRows);
+    final name = state.profiles
+        .where((row) => row.id == added!.id)
+        .firstOrNull
+        ?.name;
+    if (!context.mounted) return true;
+    final selected =
+        state.configuration?.connection.trafficMode == TrafficMode.custom &&
+        state.configuration?.connection.customId == added.id;
+    if (added.activate && !selected) {
+      await select(context, TrafficMode.custom, id: added.id);
+    }
+    if (context.mounted && name != null && state.error == null) {
+      ContextAlert.showToast(context, l.routingLinkAdded(name));
+    }
+    return true;
+  }
+
+  bool get blockAds => state.configuration?.connection.smart.blockAds ?? false;
+
+  /// One switch for every mode that has rules. Ad rules that came with a link
+  /// follow it too.
+  Future<void> setBlockAds(BuildContext context, bool value) async {
+    final current = state.configuration?.connection;
+    if (state.busy || current == null) return;
+    final l = AppLocalizations.of(context)!;
+    final operation = ++_operationRevision;
+    _update(busy: true, error: null);
+    try {
+      final saved = await applyConnectionChange(
+        context,
+        coordinator,
+        {
+          'smart': {...current.smart.toJson(), 'blockAds': value},
+        },
+        affectsRuntime:
+            !state.completeConfiguration &&
+            current.trafficMode != TrafficMode.allVpn,
+        label: (_) => l.routingBlockAds,
+      );
+      if (saved != null && isPageActive && operation == _operationRevision) {
+        _configurationRevision++;
+        _update(configuration: saved);
+      }
+    } catch (failure) {
+      if (isPageActive && operation == _operationRevision) {
+        _update(error: appFailureMessage(l, failure));
+      }
+    } finally {
+      if (operation == _operationRevision) _update(busy: false);
+    }
+  }
+
   Future<void> edit(BuildContext context, [RoutingProfileData? row]) async {
     if (state.busy) return;
     final advanced =
@@ -307,28 +408,30 @@ class RoutingPageController extends PageCubit<RoutingPageState> {
     final operation = ++_operationRevision;
     _update(busy: true, error: null);
     try {
-      await CustomRoutingEditorService(
-        database: db,
-        coordinator: coordinator,
-      ).delete(
-        row,
-        confirm: (selected, reconnect) => context.mounted
-            ? ContextAlert.showConfirmDialog(
-                context,
-                title: l.prototypeDeleteName(row.name),
-                content: reconnect
-                    ? l.prototypeDeletingRouteReconnectNotice
-                    : selected
-                    ? l.prototypeDeletedRouteSmartNotice
-                    : l.prototypeRemoveRouteNotice,
-                confirmLabel: reconnect
-                    ? l.prototypeSwitchAndReconnect
-                    : selected
-                    ? l.prototypeDeleteAndUseSmartRouting
-                    : l.prototypeDeleteRoute,
-              )
-            : Future.value(false),
-      );
+      final deleted =
+          await CustomRoutingEditorService(
+            database: db,
+            coordinator: coordinator,
+          ).delete(
+            row,
+            confirm: (selected, reconnect) => context.mounted
+                ? ContextAlert.showConfirmDialog(
+                    context,
+                    title: l.prototypeDeleteName(row.name),
+                    content: reconnect
+                        ? l.prototypeDeletingRouteReconnectNotice
+                        : selected
+                        ? l.prototypeDeletedRouteSmartNotice
+                        : l.prototypeRemoveRouteNotice,
+                    confirmLabel: reconnect
+                        ? l.prototypeSwitchAndReconnect
+                        : selected
+                        ? l.prototypeDeleteAndUseSmartRouting
+                        : l.prototypeDeleteRoute,
+                  )
+                : Future.value(false),
+          );
+      if (deleted) await linkImporter.removeUnusedData();
     } catch (failure) {
       if (isPageActive && operation == _operationRevision) {
         _update(error: appFailureMessage(l, failure));

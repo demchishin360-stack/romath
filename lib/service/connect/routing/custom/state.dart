@@ -38,6 +38,19 @@ final class RoutingRuleState {
        localOS = List.unmodifiable(localOS),
        network = _copyValue(network);
 
+  /// Sends everything that no earlier rule matched directly.
+  factory RoutingRuleState.directRest() =>
+      RoutingRuleState(network: 'tcp,udp', action: RoutingRuleAction.direct);
+
+  bool get isDirectRest =>
+      action == RoutingRuleAction.direct &&
+      network == 'tcp,udp' &&
+      domain.isEmpty &&
+      ip.isEmpty &&
+      port == null &&
+      protocol.isEmpty &&
+      localOS.isEmpty;
+
   factory RoutingRuleState.fromXrayJson(
     XrayRoutingRule rule, {
     List<Object>? path,

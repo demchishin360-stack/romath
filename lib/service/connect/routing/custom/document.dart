@@ -144,7 +144,7 @@ void _checkEditableFields(Map<String, dynamic> document) {
     final dns = _object(document['dns'], const ['dns']);
     _onlyKeys(
       dns,
-      const {'servers', 'disableCache', 'disableFallbackIfMatch'},
+      const {'servers', 'disableCache', 'disableFallbackIfMatch', 'hosts'},
       const ['dns'],
     );
     final servers = dns['servers'];

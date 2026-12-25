@@ -79,12 +79,16 @@ final class RoutingDnsSettings {
   final bool sameExitOnly;
   final NonAddressDnsPolicy nonAddressPolicy;
 
+  /// Fixed answers for exact names, as in a hosts file.
+  final Map<String, String> hosts;
+
   const RoutingDnsSettings({
     List<RoutingDnsResolver> proxyResolvers = defaultResolvers,
     List<RoutingDnsResolver> directResolvers = defaultResolvers,
     this.disableCache = false,
     this.sameExitOnly = false,
     this.nonAddressPolicy = NonAddressDnsPolicy.proxy,
+    this.hosts = const {},
   }) : _proxyResolvers = proxyResolvers,
        _directResolvers = directResolvers;
 
@@ -112,7 +116,19 @@ final class RoutingDnsSettings {
             'Unsupported non-address DNS policy',
           ),
         },
+        hosts: _readHosts(json['hosts']),
       );
+
+  static Map<String, String> _readHosts(Object? value) => switch (value) {
+    null => const {},
+    final Map<String, dynamic> hosts
+        when hosts.values.every((address) => address is String) =>
+      Map.unmodifiable(hosts.cast<String, String>()),
+    _ => throw const JsonDiagnostic(
+      'DNS hosts must map names to one address',
+      path: ['dns', 'hosts'],
+    ),
+  };
 
   factory RoutingDnsSettings.fromXrayDns(XrayDns? dns) {
     if (dns != null && (dns.servers == null || dns.servers!.isEmpty)) {
@@ -175,6 +191,7 @@ final class RoutingDnsSettings {
       directResolvers: role(directTag),
       disableCache: dns?.disableCache ?? false,
       sameExitOnly: dns?.disableFallbackIfMatch ?? false,
+      hosts: _readHosts(dns?.hosts),
     );
   }
 
@@ -188,12 +205,14 @@ final class RoutingDnsSettings {
     'disableCache': disableCache,
     'sameExitOnly': sameExitOnly,
     'nonAddressPolicy': nonAddressPolicy.name,
+    if (hosts.isNotEmpty) 'hosts': hosts,
   };
 
   /// Standard DNS exchange fields only; no derived domains or platform query.
   XrayDns toStoredXrayDns({bool fakeDns = false}) => XrayDns(
     disableCache: disableCache,
     disableFallbackIfMatch: sameExitOnly,
+    hosts: hosts.isEmpty ? null : Map.of(hosts),
     servers: [
       for (final resolver in effectiveProxyResolvers)
         resolver.toXrayDnsServer(tag: proxyTag),
@@ -216,12 +235,14 @@ final class RoutingDnsSettings {
     bool? disableCache,
     bool? sameExitOnly,
     NonAddressDnsPolicy? nonAddressPolicy,
+    Map<String, String>? hosts,
   }) => RoutingDnsSettings(
     proxyResolvers: List.unmodifiable(proxyResolvers ?? this.proxyResolvers),
     directResolvers: List.unmodifiable(directResolvers ?? this.directResolvers),
     disableCache: disableCache ?? this.disableCache,
     sameExitOnly: sameExitOnly ?? this.sameExitOnly,
     nonAddressPolicy: nonAddressPolicy ?? this.nonAddressPolicy,
+    hosts: Map.unmodifiable(hosts ?? this.hosts),
   );
 
   Map<String, dynamic> effectiveJson({bool directEnabled = true}) => {
@@ -235,6 +256,7 @@ final class RoutingDnsSettings {
     'disableCache': disableCache,
     'sameExitOnly': sameExitOnly,
     'nonAddressPolicy': nonAddressPolicy.name,
+    if (hosts.isNotEmpty) 'hosts': hosts,
   };
 
   void validate({bool directEnabled = true}) {
