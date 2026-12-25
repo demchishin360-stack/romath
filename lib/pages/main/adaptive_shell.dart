@@ -12,6 +12,7 @@ import 'package:onexray/pages/main/menu_actions.dart';
 import 'package:onexray/pages/shared/connection_probe_notice.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/dot_background.dart';
+import 'package:onexray/pages/theme/dot_logo.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/icons.dart';
 import 'package:onexray/pages/theme/layout.dart';
@@ -482,12 +483,7 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
                       children: [
                         Row(
                           children: [
-                            Image.asset(
-                              'assets/logo.png',
-                              width: 32,
-                              height: 32,
-                              excludeFromSemantics: true,
-                            ),
+                            const DotLogo(),
                             const SizedBox(width: 9),
                             Expanded(
                               child: Text(
