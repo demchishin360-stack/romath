@@ -128,7 +128,7 @@ void main() {
     );
     final bus = AppEventBus();
     final router = GoRouter(
-      initialLocation: AppPrimaryDestination.xray.rootPath,
+      initialLocation: AppPrimaryDestination.settings.rootPath,
       routes: [
         StatefulShellRoute.indexedStack(
           builder: (_, _, shell) => AdaptiveMainShell(
@@ -142,7 +142,7 @@ void main() {
                 routes: [
                   GoRoute(
                     path: primary.rootPath,
-                    builder: (_, _) => primary == AppPrimaryDestination.xray
+                    builder: (_, _) => primary == AppPrimaryDestination.settings
                         ? PageVisibility(
                             onChanged: controller.setVisible,
                             child: const Text('xray-content'),
@@ -184,19 +184,23 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(controller.state.uptime, '0:01:01');
 
-      await tester.tap(find.byKey(const ValueKey('primary-navigation-tunnel')));
+      await tester.tap(
+        find.byKey(const ValueKey('primary-navigation-servers')),
+      );
       await tester.pumpAndSettle();
       now = now.add(const Duration(seconds: 3));
       await tester.pump(const Duration(seconds: 3));
-      expect(find.text('tunnel-content'), findsOneWidget);
+      expect(find.text('servers-content'), findsOneWidget);
       expect(controller.state.uptime, '0:01:01');
 
-      await tester.tap(find.byKey(const ValueKey('primary-navigation-xray')));
+      await tester.tap(
+        find.byKey(const ValueKey('primary-navigation-settings')),
+      );
       await tester.pumpAndSettle();
       expect(controller.state.uptime, '0:01:04');
 
       final detail = router.push<void>(
-        '/xray/${AppPageDestination.xrayDiagnostics.segment}',
+        '/settings/${AppPageDestination.xrayDiagnostics.segment}',
       );
       await tester.pumpAndSettle();
       now = now.add(const Duration(seconds: 3));

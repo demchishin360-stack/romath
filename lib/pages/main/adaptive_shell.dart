@@ -11,7 +11,9 @@ import 'package:onexray/pages/main/desktop_window.dart';
 import 'package:onexray/pages/main/menu_actions.dart';
 import 'package:onexray/pages/shared/connection_probe_notice.dart';
 import 'package:onexray/pages/theme/color.dart';
+import 'package:onexray/pages/theme/dot_background.dart';
 import 'package:onexray/pages/theme/font.dart';
+import 'package:onexray/pages/theme/icons.dart';
 import 'package:onexray/pages/theme/layout.dart';
 import 'package:onexray/service/settings/app_update/service.dart';
 import 'package:onexray/service/connect/coordinator.dart';
@@ -47,6 +49,9 @@ class AdaptiveMainShell extends StatefulWidget {
 }
 
 class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
+  static const _mobileBarRadius = 28.0;
+  static const _mobileTabRadius = 22.0;
+
   Future<void>? _servicesReady;
   bool _menusAttached = false;
   late final _settingsMenu =
@@ -278,49 +283,51 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
 
   Widget _bottomNavigationScaffold(BuildContext context) {
     final palette = ColorManager.palette(context);
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar:
-          navigationShell
-                  .shellRouteContext
-                  .match
-                  .matches
-                  .last
-                  .matchedLocation !=
-              AppPrimaryDestination
-                  .values[navigationShell.currentIndex]
-                  .rootPath
-          ? null
-          : navigationShell.currentIndex == AppPrimaryDestination.settings.index
-          ? null
-          : SafeArea(
-              top: false,
-              child: Container(
-                key: const ValueKey('primary-mobile-navigation'),
-                margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: palette.card,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final primary in AppPrimaryDestination.values.where(
-                        (p) => p != AppPrimaryDestination.settings,
-                      ))
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: _mobileDestination(context, primary),
+    return DotBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: navigationShell,
+        bottomNavigationBar:
+            navigationShell
+                    .shellRouteContext
+                    .match
+                    .matches
+                    .last
+                    .matchedLocation !=
+                AppPrimaryDestination
+                    .values[navigationShell.currentIndex]
+                    .rootPath
+            ? null
+            : SafeArea(
+                top: false,
+                child: Container(
+                  key: const ValueKey('primary-mobile-navigation'),
+                  margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: palette.popover,
+                    border: Border.all(color: palette.border),
+                    borderRadius: BorderRadius.circular(_mobileBarRadius),
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final primary in AppPrimaryDestination.values)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
+                              child: _mobileDestination(context, primary),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
@@ -340,16 +347,16 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
       button: true,
       child: Material(
         color: selected ? palette.primarySolid : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadii.control),
+        borderRadius: BorderRadius.circular(_mobileTabRadius),
         child: InkWell(
           onTap: () => context.goPrimary(navigationShell, primary),
-          borderRadius: BorderRadius.circular(AppRadii.control),
+          borderRadius: BorderRadius.circular(_mobileTabRadius),
           hoverColor: selected ? palette.primarySolid : palette.secondary,
           child: ExcludeSemantics(
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight: AppLayout.touchExtent(
-                  56,
+                  62,
                   platform: Theme.of(context).platform,
                 ),
                 minWidth: AppLayout.touchExtent(
@@ -363,13 +370,10 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(_icon(primary), size: 19, color: color),
-                    const SizedBox(height: 5),
+                    Icon(_icon(primary), size: 20, color: color),
+                    const SizedBox(height: 6),
                     Text(
-                      // Five tabs leave no room for the full routing title.
-                      primary == AppPrimaryDestination.routing
-                          ? AppLocalizations.of(context)!.navigationRoutingShort
-                          : _label(context, primary),
+                      _label(context, primary),
                       textAlign: TextAlign.center,
                       style:
                           (selected
@@ -399,50 +403,50 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
     final palette = ColorManager.palette(context);
     final nativeSidebar = DesktopWindowFrame.hasNativeSidebar(context);
     return Scaffold(
-      backgroundColor: palette.sidebar,
       // Keep landscape cutouts outside the sidebar's usable content width.
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: Row(
-          children: [
-            Container(
-              key: const ValueKey('primary-desktop-navigation'),
-              width: sidebarWidth,
-              color: palette.sidebar,
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.sidebarHorizontal,
-                    AppSpacing.sidebarVertical,
-                    AppSpacing.sidebarHorizontal,
-                    AppSpacing.sidebarBottom,
-                  ),
-                  child: _sidebarContent(
-                    context,
-                    appUpdateSession: appUpdateSession,
+      body: DotBackground(
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: Row(
+            children: [
+              SizedBox(
+                key: const ValueKey('primary-desktop-navigation'),
+                width: sidebarWidth,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.sidebarHorizontal,
+                      AppSpacing.sidebarVertical,
+                      AppSpacing.sidebarHorizontal,
+                      AppSpacing.sidebarBottom,
+                    ),
+                    child: _sidebarContent(
+                      context,
+                      appUpdateSession: appUpdateSession,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Expanded(
-              child: ColoredBox(
-                key: const ValueKey('primary-content'),
-                color: palette.background,
-                child:
-                    nativeSidebar &&
-                        Directionality.of(context) == TextDirection.ltr
-                    ? MediaQuery.removePadding(
-                        context: context,
-                        removeTop: true,
-                        child: navigationShell,
-                      )
-                    // In RTL the content, not the sidebar, is below the native
-                    // controls on the physical left. Keep its local top inset.
-                    : navigationShell,
+              Expanded(
+                child: ColoredBox(
+                  key: const ValueKey('primary-content'),
+                  color: palette.background,
+                  child:
+                      nativeSidebar &&
+                          Directionality.of(context) == TextDirection.ltr
+                      ? MediaQuery.removePadding(
+                          context: context,
+                          removeTop: true,
+                          child: navigationShell,
+                        )
+                      // In RTL the content, not the sidebar, is below the native
+                      // controls on the physical left. Keep its local top inset.
+                      : navigationShell,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -453,7 +457,6 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
     required AppUpdateSessionState? appUpdateSession,
   }) {
     final palette = ColorManager.palette(context);
-    final localizations = AppLocalizations.of(context)!;
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         primary: false,
@@ -502,25 +505,12 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
                       ],
                     ),
                   ),
-                  _sidebarLabel(context, localizations.navigationWorkspace),
-                  for (final primary in const [
-                    AppPrimaryDestination.connect,
-                    AppPrimaryDestination.servers,
-                    AppPrimaryDestination.routing,
-                  ])
-                    _desktopDestination(context, primary),
-                  const SizedBox(height: 22),
-                  _sidebarLabel(context, localizations.navigationSystemAndCore),
-                  for (final primary in const [
-                    AppPrimaryDestination.tunnel,
-                    AppPrimaryDestination.xray,
-                  ])
+                  for (final primary in AppPrimaryDestination.values)
                     _desktopDestination(context, primary),
                 ],
               ),
               Column(
                 children: [
-                  _desktopDestination(context, AppPrimaryDestination.settings),
                   if (_shouldShowSidebarUpdate(appUpdateSession))
                     Padding(
                       padding: const EdgeInsets.only(
@@ -544,16 +534,6 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
     );
   }
 
-  Widget _sidebarLabel(BuildContext context, String label) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 0, 8),
-    child: Text(
-      label,
-      style: AppTypography.sidebarGroupLabel.copyWith(
-        color: ColorManager.palette(context).mutedForeground,
-      ),
-    ),
-  );
-
   Widget _desktopDestination(
     BuildContext context,
     AppPrimaryDestination primary,
@@ -561,7 +541,9 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
     final palette = ColorManager.palette(context);
     final selected = primary.index == navigationShell.currentIndex;
     final label = _label(context, primary);
-    final color = selected ? palette.primary : palette.foreground;
+    final color = selected
+        ? palette.primaryForeground
+        : palette.mutedForeground;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sidebarRowGap),
       child: Semantics(
@@ -570,12 +552,12 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? palette.card : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadii.control),
+          color: selected ? palette.primarySolid : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadii.cta),
           child: InkWell(
             onTap: () => context.goPrimary(navigationShell, primary),
-            borderRadius: BorderRadius.circular(AppRadii.control),
-            hoverColor: palette.surfaceHover,
+            borderRadius: BorderRadius.circular(AppRadii.cta),
+            hoverColor: selected ? palette.primarySolid : palette.surfaceHover,
             child: ExcludeSemantics(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -586,7 +568,7 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
+                    horizontal: 16,
                     vertical: 6,
                   ),
                   child: Row(
@@ -628,23 +610,17 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
 
   IconData _icon(AppPrimaryDestination primary) {
     return switch (primary) {
-      AppPrimaryDestination.connect => LucideIcons.power,
-      AppPrimaryDestination.servers => LucideIcons.server,
-      AppPrimaryDestination.routing => LucideIcons.route,
-      AppPrimaryDestination.tunnel => LucideIcons.shieldCheck,
-      AppPrimaryDestination.xray => LucideIcons.activity,
-      AppPrimaryDestination.settings => LucideIcons.settings2,
+      AppPrimaryDestination.connect => DotIcons.home,
+      AppPrimaryDestination.servers => DotIcons.servers,
+      AppPrimaryDestination.settings => DotIcons.settings,
     };
   }
 
   String _label(BuildContext context, AppPrimaryDestination primary) {
     final localizations = AppLocalizations.of(context)!;
     return switch (primary) {
-      AppPrimaryDestination.connect => localizations.prototypeConnect,
+      AppPrimaryDestination.connect => localizations.navigationHome,
       AppPrimaryDestination.servers => localizations.prototypeServers,
-      AppPrimaryDestination.routing => localizations.navigationRouting,
-      AppPrimaryDestination.tunnel => localizations.prototypeVpnTunnel,
-      AppPrimaryDestination.xray => 'Xray',
       AppPrimaryDestination.settings => localizations.prototypeSettings,
     };
   }

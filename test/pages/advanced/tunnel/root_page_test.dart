@@ -573,7 +573,7 @@ void main() {
         final events = AppEventBus();
         addTearDown(events.close);
         final router = GoRouter(
-          initialLocation: '/tunnel',
+          initialLocation: '/settings',
           routes: [
             StatefulShellRoute.indexedStack(
               builder: (_, _, shell) => AdaptiveMainShell(
@@ -588,7 +588,7 @@ void main() {
                       GoRoute(
                         path: primary.rootPath,
                         builder: (_, _) =>
-                            primary == AppPrimaryDestination.tunnel
+                            primary == AppPrimaryDestination.settings
                             ? VpnTunnelPane(
                                 createController: () => root,
                                 openTunnel: (context, _, draft) =>
@@ -638,7 +638,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('servers'), findsOneWidget);
           await tester.tap(
-            find.byKey(const ValueKey('primary-navigation-tunnel')),
+            find.byKey(const ValueKey('primary-navigation-settings')),
           );
           await tester.pumpAndSettle();
         }

@@ -39,6 +39,7 @@ import 'package:onexray/pages/main/navigation.dart';
 import 'package:onexray/pages/shared/widgets/adaptive_dialog.dart';
 import 'package:onexray/pages/shared/widgets/page_app_bar.dart';
 import 'package:onexray/pages/theme/color.dart';
+import 'package:onexray/pages/theme/dot_background.dart';
 import 'package:onexray/pages/launch/setup/page.dart';
 import 'package:onexray/pages/servers/import/page.dart';
 import 'package:onexray/pages/servers/page.dart';
@@ -111,10 +112,10 @@ abstract final class RouterPath {
       ),
       GoRoute(path: RouterPath.privacy, redirect: (_, _) => RouterPath.setup),
       GoRoute(path: RouterPath.firstRun, redirect: (_, _) => RouterPath.setup),
-      GoRoute(path: '/advanced', redirect: (_, _) => '/tunnel'),
+      GoRoute(path: '/advanced', redirect: (_, _) => '/settings/tunnel'),
       GoRoute(
         path: '/advanced/:page',
-        redirect: (_, state) => '/tunnel/${state.pathParameters['page']}',
+        redirect: (_, state) => '/settings/${state.pathParameters['page']}',
       ),
       StatefulShellRoute.indexedStack(
         // Forwarded branch events would overwrite the root modal state.
@@ -151,7 +152,9 @@ StatefulShellBranch _buildPrimaryBranch(AppPrimaryDestination primary) {
     routes: [
       GoRoute(
         path: primary.rootPath,
-        builder: root.builder,
+        builder: (context, state) => DotPage(
+          child: Builder(builder: (context) => root.builder(context, state)),
+        ),
         routes: buildScopedPageRoutes(),
       ),
     ],
@@ -194,7 +197,11 @@ List<GoRoute> buildScopedPageRoutes({bool? desktop, bool? android}) {
           path: route.destination.segment,
           builder: (context, state) => Theme(
             data: AppTheme.secondaryPage(context),
-            child: Builder(builder: (context) => route.builder(context, state)),
+            child: DotPage(
+              child: Builder(
+                builder: (context) => route.builder(context, state),
+              ),
+            ),
           ),
         );
       })

@@ -87,6 +87,36 @@ class SettingsPage extends StatelessWidget {
                       ),
                   ],
                 );
+                final system = SettingSection(
+                  title: l10n.navigationSystemAndCore,
+                  icon: LucideIcons.activity,
+                  padding: EdgeInsets.zero,
+                  dividerIndent: 0,
+                  children: [
+                    for (final (page, title, icon) in [
+                      (
+                        AppPageDestination.routing,
+                        l10n.navigationRouting,
+                        LucideIcons.route,
+                      ),
+                      (
+                        AppPageDestination.tunnel,
+                        l10n.prototypeVpnTunnel,
+                        LucideIcons.shieldCheck,
+                      ),
+                      (AppPageDestination.xray, 'Xray', LucideIcons.activity),
+                    ])
+                      SettingRow(
+                        key: ValueKey('settings-${page.segment}'),
+                        title: title,
+                        leading: Icon(icon),
+                        minHeight: rowHeight,
+                        contentPadding: rowPadding,
+                        showChevron: true,
+                        onTap: () => controller.openSetting(context, page),
+                      ),
+                  ],
+                );
                 final startup = SettingSection(
                   title: l10n.settingsStartupAndSystem,
                   icon: LucideIcons.power,
@@ -228,6 +258,8 @@ class SettingsPage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             appearance,
+                            SizedBox(height: sectionGap),
+                            system,
                             SizedBox(height: sectionGap),
                             startup,
                             SizedBox(height: sectionGap),

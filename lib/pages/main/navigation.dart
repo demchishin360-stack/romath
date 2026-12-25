@@ -7,9 +7,6 @@ import 'package:onexray/service/settings/app_update/service.dart';
 enum AppPrimaryDestination {
   connect(AppPageDestination.connect),
   servers(AppPageDestination.servers),
-  routing(AppPageDestination.routing),
-  tunnel(AppPageDestination.tunnel),
-  xray(AppPageDestination.xray),
   settings(AppPageDestination.settings);
 
   final AppPageDestination page;

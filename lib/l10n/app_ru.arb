@@ -1,5 +1,5 @@
 {
-  "navigationRoutingShort": "Маршруты",
+  "navigationHome": "Главная",
   "homeMeasureLatency": "Измерить задержку",
   "homeLatency": "{latency} мс",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},
@@ -65,7 +65,6 @@
   "pageRoutingDescription": "Выберите обработку трафика или управляйте профилями маршрутизации.",
   "headerSwitchToLight": "Переключить на светлую тему",
   "headerSwitchToDark": "Переключить на тёмную тему",
-  "navigationWorkspace": "Рабочая область",
   "navigationSystemAndCore": "Система и ядро",
   "serverDialingTitle": "Подключение к серверу",
   "serverDialingDomainStrategy": "Разрешение доменов",

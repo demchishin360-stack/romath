@@ -3,26 +3,39 @@ import 'package:onexray/core/tools/platform.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 abstract final class AppFontFamily {
-  static const sans = "packages/shadcn_ui/Geist";
-  static const mono = "packages/shadcn_ui/GeistMono";
+  /// Dot-matrix interface face; lowercase letters use the capital glyphs.
+  static const sans = "RomathDot";
+
+  /// Fixed-width face with real lowercase, for input and code where the letter
+  /// case is data.
+  static const mono = "RomathDotText";
+
+  /// Covers scripts without dot glyphs before the platform fonts.
+  static const _outline = "packages/shadcn_ui/Geist";
   static const windowsSansFallback = <String>[
+    _outline,
     "Microsoft YaHei UI",
     "Microsoft YaHei",
   ];
 
-  static List<String>? get sansFallback =>
-      AppPlatform.isWindows ? windowsSansFallback : null;
+  static List<String> get sansFallback =>
+      AppPlatform.isWindows ? windowsSansFallback : const [_outline];
 }
 
 abstract final class AppTypography {
-  // Match the prototype's type scale and rhythm. Reuse shadcn's bundled faces
-  // and leave script-specific glyph fallback to the platform.
+  // Match the prototype's type scale and rhythm. Leave glyphs missing from the
+  // dot faces to the fallback list.
   static TextStyle _style(int size, [int weight = 400]) => TextStyle(
     fontSize: size.toDouble(),
     fontWeight: FontWeight.values[weight ~/ 100 - 1],
+    // Explicit, or widgets without an inherited family start at the fallback.
+    fontFamily: AppFontFamily.sans,
     fontFamilyFallback: AppFontFamily.sansFallback,
     height: 1.45,
   );
+
+  static TextStyle _textStyle(int size, [int weight = 400]) =>
+      _style(size, weight).copyWith(fontFamily: AppFontFamily.mono);
 
   static final pageTitle = _style(26, 600);
   static final mobilePageTitle = _style(24, 600);
@@ -33,8 +46,9 @@ abstract final class AppTypography {
   static final sectionTitle = _style(16, 600);
   static final rowTitle = _style(14, 500);
   static final fieldLabel = _style(14, 600);
-  static final jsonEditor = _style(14);
+  static final jsonEditor = _textStyle(14);
   static final rowValue = _style(14);
+  static final input = _textStyle(14);
   static final supporting = _style(13);
   static final metadata = _style(13);
   static final control = _style(14, 600);
@@ -45,7 +59,7 @@ abstract final class AppTypography {
   static final mobileNavigationLabel = _style(11);
   static final selectedMobileNavigationLabel = _style(11, 600);
   static final badge = _style(13, 500);
-  static final code = _style(12);
+  static final code = _textStyle(12);
   static final metric = _style(22, 500);
 
   static final pageAction = _style(14, 600);
@@ -71,7 +85,7 @@ abstract final class AppTypography {
   static final settingsNote = _style(12, 400);
   static final settingsDetailNote = _style(12, 400);
   static final settingsSelect = _style(14, 400);
-  static final settingsInput = _style(14, 400);
+  static final settingsInput = _textStyle(14, 400);
   static final routingCardTitle = _style(16, 600);
   static final routingCardDescription = _style(13, 400);
   static final routingRowTitle = _style(14, 500);
@@ -86,7 +100,7 @@ abstract final class AppTypography {
   static final routingSelectionTitle = _style(14, 500);
   static final routingSelectionDescription = _style(13, 400);
   static final routingSelectionGroup = _style(12, 700);
-  static final routingSelectionInput = _style(13, 400);
+  static final routingSelectionInput = _textStyle(13, 400);
   static final routingSelectionCount = _style(12, 600);
   static final routingSelectionNote = _style(12, 400);
   static final routingRegionCode = _style(12, 700);
@@ -100,7 +114,7 @@ abstract final class AppTypography {
   static final ruleNumber = _style(12, 400);
   static final conditionTitle = _style(14, 500);
   static final conditionSummary = _style(13, 400);
-  static final routingInput = _style(14, 400);
+  static final routingInput = _textStyle(14, 400);
   static final conditionRelation = _style(12, 400);
   static final actionOption = _style(14, 400);
   static final selectedActionOption = _style(14, 600);
@@ -111,11 +125,11 @@ abstract final class AppTypography {
   static final rawNote = _style(13, 400);
   static final runtimeCodePill = _style(13, 500);
   static final runtimeCodeAction = _style(14, 600);
-  static final runtimeCodeMobile = _style(13, 400);
-  static final runtimeCodeDesktop = _style(13, 400);
+  static final runtimeCodeMobile = _textStyle(13, 400);
+  static final runtimeCodeDesktop = _textStyle(13, 400);
   static final runtimeCodeNote = _style(13, 400);
   static final runtimeCodeDesktopNote = _style(13, 400);
-  static final routingConditionInput = _style(16, 400);
+  static final routingConditionInput = _textStyle(16, 400);
   static final subscriptionField = _style(14, 500);
   static final subscriptionInfo = _style(13, 400);
   static final subscriptionAgeTitle = _style(14, 500);
@@ -126,13 +140,13 @@ abstract final class AppTypography {
   static final importMethod = _style(14, 500);
   static final importField = _style(14, 500);
   static final importHint = _style(13, 400);
-  static final importJson = _style(14, 400);
+  static final importJson = _textStyle(14, 400);
   static final importJsonHint = _style(13, 400);
   static final importSummary = _style(16, 600);
   static final importSummaryMeta = _style(13, 400);
   static final importStat = _style(13, 400);
   static final dialogBack = _style(13, 400);
-  static final shareLink = _style(13, 400);
+  static final shareLink = _textStyle(13, 400);
   static final shareQr = _style(14, 500);
   static final shareHint = _style(13, 400);
   static final aboutBrandTitle = _style(19, 700);
@@ -149,7 +163,7 @@ abstract final class AppTypography {
   static final windowsPolicyHint = _style(12, 400);
   static final windowsNetworkTitle = _style(16, 600);
   static final windowsNetworkMeta = _style(13, 400);
-  static final windowsNetworkInput = _style(14, 400);
+  static final windowsNetworkInput = _textStyle(14, 400);
   static final windowsNetworkNote = _style(13, 400);
   static final setupBrand = _style(19, 700);
   static final setupTitle = _style(27, 700);
@@ -177,7 +191,7 @@ abstract final class AppTypography {
   static final setupAction = _style(16, 600);
   static final setupDesktopAction = _style(17, 600);
   static final setupChildTitle = _style(23, 700);
-  static final setupSearch = _style(15, 400);
+  static final setupSearch = _textStyle(15, 400);
   static final setupError = _style(13, 400);
   static final setupPrivacyLink = _style(14, 600);
   static final appleSettingTitle = _style(14, 500);
@@ -202,7 +216,7 @@ abstract final class AppTypography {
   static final appleWifiHeadingDesktop = _style(16, 600);
   static final appleWifiDescription = _style(13, 400);
   static final appleWifiDescriptionDesktop = _style(13, 400);
-  static final appleWifiInput = _style(14, 400);
+  static final appleWifiInput = _textStyle(14, 400);
   static final appleWifiInputDesktop = _style(14, 400);
   static final appleWifiAdd = _style(14, 600);
   static final appleWifiAddDesktop = _style(14, 600);
@@ -229,8 +243,8 @@ abstract final class AppTypography {
   static final geodataField = _style(14, 400);
   static final geodataEmpty = _style(13, 400);
   static final geodataCategory = _style(14, 500);
-  static final geodataReference = _style(13, 400);
-  static final geodataSourceUrl = _style(13, 400);
+  static final geodataReference = _textStyle(13, 400);
+  static final geodataSourceUrl = _textStyle(13, 400);
   static final geodataReadonly = _style(13, 500);
   static final geodataBody = _style(14, 400);
   static final geodataSourceLabel = _style(13, 400);
@@ -241,7 +255,7 @@ abstract final class AppTypography {
   static final androidModeHint = _style(12, 400);
   static final androidRowTitle = _style(14, 500);
   static final androidRowHint = _style(13, 400);
-  static final androidPackage = _style(13, 400);
+  static final androidPackage = _textStyle(13, 400);
   static final androidCount = _style(13, 500);
   static final androidBadge = _style(13, 500);
   static final androidEmpty = _style(13, 400);
@@ -362,7 +376,7 @@ abstract final class AppTypography {
     titleLarge: panelTitle,
     titleMedium: sectionTitle,
     titleSmall: rowTitle,
-    bodyLarge: rowValue,
+    bodyLarge: input,
     bodyMedium: rowValue,
     bodySmall: supporting,
     labelLarge: control,

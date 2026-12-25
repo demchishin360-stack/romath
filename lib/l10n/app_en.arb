@@ -1,5 +1,5 @@
 {
-  "navigationRoutingShort": "Routing",
+  "navigationHome": "Home",
   "homeMeasureLatency": "Test latency",
   "homeLatency": "{latency} ms",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},
@@ -65,7 +65,6 @@
   "pageRoutingDescription": "Choose traffic handling or manage routing profiles.",
   "headerSwitchToLight": "Switch to light theme",
   "headerSwitchToDark": "Switch to dark theme",
-  "navigationWorkspace": "Workspace",
   "navigationSystemAndCore": "System & core",
   "serverDialingTitle": "Server dialing",
   "serverDialingDomainStrategy": "Domain resolution",

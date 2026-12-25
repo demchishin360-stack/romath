@@ -96,11 +96,11 @@ void main() {
       expect(shad.border, palette.border);
       expect(shad.input, palette.input);
       expect(material.colorScheme.outline, shad.border);
-      expect(palette.border, const Color(0xFF35363E));
-      expect(palette.input, const Color(0xFF50525B));
-      expect(palette.primary, const Color(0xFF67D8EF));
-      expect(palette.primarySolid, const Color(0xFF0E7490));
-      expect(palette.foreground, const Color(0xFFF2F3F5));
+      expect(palette.border, const Color(0xFF2C2C2C));
+      expect(palette.input, const Color(0xFF4A4A4A));
+      expect(palette.primary, const Color(0xFFF4F4F4));
+      expect(palette.primarySolid, const Color(0xFFF4F4F4));
+      expect(palette.foreground, const Color(0xFFF4F4F4));
     });
 
     test(
@@ -148,11 +148,11 @@ void main() {
           expect(style.fontVariations, isNull);
           expect(style.letterSpacing, isNull);
           expect(style.fontFeatures, isNull);
-          expect(style.fontFamily, isNull);
+          expect(style.fontFamily, AppFontFamily.sans);
           expect(style.fontFamilyFallback, AppFontFamily.sansFallback);
         }
-        expect(AppFontFamily.sans, 'packages/shadcn_ui/Geist');
-        expect(AppFontFamily.mono, 'packages/shadcn_ui/GeistMono');
+        expect(AppFontFamily.sans, 'RomathDot');
+        expect(AppFontFamily.mono, 'RomathDotText');
         expect(
           material.textTheme.bodyMedium?.fontFamilyFallback,
           AppFontFamily.sansFallback,
@@ -174,7 +174,10 @@ void main() {
             filled.backgroundColor!.resolve({WidgetState.hovered}),
             palette.primarySolidHover,
           );
-          expect(filled.foregroundColor!.resolve({}), Colors.white);
+          expect(
+            filled.foregroundColor!.resolve({}),
+            palette.primaryForeground,
+          );
           expect(
             material.textButtonTheme.style!.foregroundColor!.resolve({}),
             palette.primaryText,
@@ -184,7 +187,10 @@ void main() {
             shad.primaryButtonTheme.hoverBackgroundColor,
             palette.primarySolidHover,
           );
-          expect(shad.primaryButtonTheme.foregroundColor, Colors.white);
+          expect(
+            shad.primaryButtonTheme.foregroundColor,
+            palette.primaryForeground,
+          );
           expect(
             shad.destructiveButtonTheme.backgroundColor,
             palette.destructiveSolid,
@@ -203,7 +209,7 @@ void main() {
             shad.switchTheme.uncheckedTrackColor,
             material.switchTheme.trackColor!.resolve({}),
           );
-          expect(shad.switchTheme.thumbColor, Colors.white);
+          expect(shad.switchTheme.thumbColor, palette.primaryForeground);
           expect(shad.switchTheme.width, 44);
           expect(shad.switchTheme.height, 26);
           expect(shad.switchTheme.margin, 3);

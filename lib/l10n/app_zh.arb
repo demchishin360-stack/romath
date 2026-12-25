@@ -1,5 +1,5 @@
 {
-  "navigationRoutingShort": "路由",
+  "navigationHome": "首页",
   "homeMeasureLatency": "测试延迟",
   "homeLatency": "{latency} 毫秒",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},
@@ -65,7 +65,6 @@
   "pageRoutingDescription": "选择流量方式，或独立管理路由配置。",
   "headerSwitchToLight": "切换浅色主题",
   "headerSwitchToDark": "切换深色主题",
-  "navigationWorkspace": "工作区",
   "navigationSystemAndCore": "系统与内核",
   "serverDialingTitle": "服务器拨号",
   "serverDialingDomainStrategy": "域名解析",

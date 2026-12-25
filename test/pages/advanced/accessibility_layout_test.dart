@@ -93,107 +93,99 @@ void main() {
 
   for (final locale in [const Locale('zh'), const Locale('ru')]) {
     for (final scale in [1.0, 3.2]) {
-      testWidgets(
-        'tunnel and Xray primary navigation stays reachable in $locale at $scale',
-        (tester) async {
-          _size(tester, const Size(375, 667));
-          final bus = AppEventBus();
-          final router = GoRouter(
-            initialLocation: AppPrimaryDestination.tunnel.rootPath,
-            routes: [
-              StatefulShellRoute.indexedStack(
-                builder: (_, _, shell) => AdaptiveMainShell(
-                  navigationShell: shell,
-                  hasActiveModal: (_) => false,
-                  initializeServices: (_) async {},
-                ),
-                branches: [
-                  for (final primary in AppPrimaryDestination.values)
-                    StatefulShellBranch(
-                      routes: [
-                        GoRoute(
-                          path: primary.rootPath,
-                          builder: (_, _) => SingleChildScrollView(
-                            child: Column(
-                              children: [
-                                Text('${primary.name}-body-start'),
-                                const SizedBox(height: 1000),
-                                Text('${primary.name}-body-end'),
-                              ],
-                            ),
+      testWidgets('primary navigation stays reachable in $locale at $scale', (
+        tester,
+      ) async {
+        _size(tester, const Size(375, 667));
+        final bus = AppEventBus();
+        final router = GoRouter(
+          initialLocation: AppPrimaryDestination.servers.rootPath,
+          routes: [
+            StatefulShellRoute.indexedStack(
+              builder: (_, _, shell) => AdaptiveMainShell(
+                navigationShell: shell,
+                hasActiveModal: (_) => false,
+                initializeServices: (_) async {},
+              ),
+              branches: [
+                for (final primary in AppPrimaryDestination.values)
+                  StatefulShellBranch(
+                    routes: [
+                      GoRoute(
+                        path: primary.rootPath,
+                        builder: (_, _) => SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              Text('${primary.name}-body-start'),
+                              const SizedBox(height: 1000),
+                              Text('${primary.name}-body-end'),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                ],
-              ),
-            ],
-          );
-          try {
-            await tester.pumpWidget(
-              BlocProvider.value(
-                value: bus,
-                child: MaterialApp.router(
-                  routerConfig: router,
-                  theme: AppTheme.material(Brightness.light, mobile: true),
-                  locale: locale,
-                  localizationsDelegates:
-                      AppLocalePolicy.localizationsDelegates,
-                  supportedLocales: AppLocalizations.supportedLocales,
-                  builder: (context, child) => MediaQuery(
-                    data: MediaQuery.of(context)
-                        .copyWith(textScaler: TextScaler.linear(scale)),
-                    child: ShadTheme(
-                      data: AppTheme.shad(Brightness.light, mobile: true),
-                      child: child!,
-                    ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ],
+        );
+        try {
+          await tester.pumpWidget(
+            BlocProvider.value(
+              value: bus,
+              child: MaterialApp.router(
+                routerConfig: router,
+                theme: AppTheme.material(Brightness.light, mobile: true),
+                locale: locale,
+                localizationsDelegates: AppLocalePolicy.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
+                  child: ShadTheme(
+                    data: AppTheme.shad(Brightness.light, mobile: true),
+                    child: child!,
                   ),
                 ),
               ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final l = AppLocalizations.of(
+            tester.element(find.byType(AdaptiveMainShell)),
+          )!;
+          expect(find.byType(TabBar), findsNothing);
+          final navigation = find.byKey(
+            const ValueKey('primary-mobile-navigation'),
+          );
+          final navigationBounds = tester.getRect(navigation);
+          for (final (destination, label) in [
+            (AppPrimaryDestination.servers, l.prototypeServers),
+            (AppPrimaryDestination.settings, l.prototypeSettings),
+          ]) {
+            final item = find.byKey(
+              ValueKey('primary-navigation-${destination.name}'),
+            );
+            expect(tester.widget<Semantics>(item).properties.label, label);
+            expect(navigationBounds.contains(tester.getCenter(item)), isTrue);
+            await tester.tap(item);
+            await tester.pumpAndSettle();
+            expect(find.text('${destination.name}-body-start'), findsOneWidget);
+            expect(tester.widget<Semantics>(item).properties.selected, isTrue);
+            await tester.drag(
+              find.byType(SingleChildScrollView).first,
+              const Offset(0, -180),
             );
             await tester.pumpAndSettle();
-            final l = AppLocalizations.of(
-              tester.element(find.byType(AdaptiveMainShell)),
-            )!;
-            expect(find.byType(TabBar), findsNothing);
-            final navigation = find.byKey(
-              const ValueKey('primary-mobile-navigation'),
-            );
-            final navigationBounds = tester.getRect(navigation);
-            for (final (destination, label) in [
-              (AppPrimaryDestination.tunnel, l.prototypeVpnTunnel),
-              (AppPrimaryDestination.xray, 'Xray'),
-            ]) {
-              final item = find.byKey(
-                ValueKey('primary-navigation-${destination.name}'),
-              );
-              expect(tester.widget<Semantics>(item).properties.label, label);
-              expect(navigationBounds.contains(tester.getCenter(item)), isTrue);
-              await tester.tap(item);
-              await tester.pumpAndSettle();
-              expect(
-                find.text('${destination.name}-body-start'),
-                findsOneWidget,
-              );
-              expect(
-                tester.widget<Semantics>(item).properties.selected,
-                isTrue,
-              );
-              await tester.drag(
-                find.byType(SingleChildScrollView).first,
-                const Offset(0, -180),
-              );
-              await tester.pumpAndSettle();
-              expect(tester.getRect(navigation), navigationBounds);
-            }
-            expect(tester.takeException(), isNull);
-          } finally {
-            await tester.pumpWidget(const SizedBox());
-            router.dispose();
-            await bus.close();
+            expect(tester.getRect(navigation), navigationBounds);
           }
-        },
-      );
+          expect(tester.takeException(), isNull);
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          router.dispose();
+          await bus.close();
+        }
+      });
     }
   }
 

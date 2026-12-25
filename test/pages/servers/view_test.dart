@@ -951,9 +951,9 @@ void main() {
         final samples = [
           (0, palette.runningBadge),
           (500, palette.runningBadge),
-          (501, palette.restartingText),
-          (1000, palette.restartingText),
-          (1001, palette.primaryHover),
+          (501, palette.mutedStrong),
+          (1000, palette.mutedStrong),
+          (1001, palette.destructive),
           (PingDelayConstants.unknown, palette.mutedForeground),
           (PingDelayConstants.error, palette.mutedForeground),
           (PingDelayConstants.timeout, palette.mutedForeground),

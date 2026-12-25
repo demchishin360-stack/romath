@@ -195,7 +195,7 @@ abstract final class AppTheme {
       backgroundColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) return disabled(fill);
         if (states.contains(WidgetState.pressed)) {
-          return destructive ? hover : const Color(0xFF164E63);
+          return destructive ? hover : palette.primarySolidHover;
         }
         return states.contains(WidgetState.hovered) ? hover : fill;
       }),
@@ -275,7 +275,7 @@ abstract final class AppTheme {
         hoverBackgroundColor: palette.primarySolidHover,
         foregroundColor: palette.primaryForeground,
         hoverForegroundColor: palette.primaryForeground,
-        pressedBackgroundColor: const Color(0xFF164E63),
+        pressedBackgroundColor: palette.primarySolidHover,
         decoration: ctaDecoration,
         textStyle: AppTypography.control,
       ),
@@ -297,9 +297,7 @@ abstract final class AppTheme {
       secondaryButtonTheme: ShadButtonTheme(
         backgroundColor: palette.accent,
         foregroundColor: palette.primaryText,
-        hoverBackgroundColor: brightness == Brightness.dark
-            ? const Color(0xFF343944)
-            : const Color(0xFFE5EDFF),
+        hoverBackgroundColor: palette.surfaceHover,
         hoverForegroundColor: palette.primaryText,
         textStyle: AppTypography.control,
       ),
@@ -334,7 +332,7 @@ abstract final class AppTheme {
             radius: BorderRadius.circular(AppRadii.control + 3),
           ),
         ),
-        style: AppTypography.rowValue.copyWith(color: palette.foreground),
+        style: AppTypography.input.copyWith(color: palette.foreground),
         placeholderStyle: AppTypography.rowValue.copyWith(
           color: palette.mutedForeground,
         ),
@@ -549,7 +547,7 @@ abstract final class AppTheme {
               return disabledButtonColor(palette.primarySolid);
             }
             if (states.contains(WidgetState.pressed)) {
-              return const Color(0xFF164E63);
+              return palette.primarySolidHover;
             }
             return states.contains(WidgetState.hovered)
                 ? palette.primarySolidHover

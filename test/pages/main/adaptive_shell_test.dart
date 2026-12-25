@@ -25,22 +25,16 @@ void main() {
     expect(AppPrimaryDestination.values.map((route) => route.name), [
       'connect',
       'servers',
-      'routing',
-      'tunnel',
-      'xray',
       'settings',
     ]);
     expect(AppPrimaryDestination.values.map((route) => route.rootPath), [
       '/connect',
       '/servers',
-      '/routing',
-      '/tunnel',
-      '/xray',
       '/settings',
     ]);
     expect(
-      AppPrimaryDestination.fromPath('/xray/routing-data'),
-      AppPrimaryDestination.xray,
+      AppPrimaryDestination.fromPath('/settings/routing-data'),
+      AppPrimaryDestination.settings,
     );
   });
 
@@ -202,16 +196,12 @@ void main() {
     );
     expect(find.text('connect-content'), findsOneWidget);
     expect(find.text('Romath'), findsOneWidget);
-    final sidebarLocalizations = AppLocalizations.of(
-      tester.element(desktopNavigation),
-    )!;
-    expect(find.text(sidebarLocalizations.navigationWorkspace), findsOneWidget);
     expect(
-      find.text(sidebarLocalizations.navigationSystemAndCore),
-      findsOneWidget,
+      find.descendant(of: desktopNavigation, matching: find.byType(InkWell)),
+      findsNWidgets(4),
+      reason: 'three tabs and the update reminder',
     );
     final palette = ColorManager.palette(tester.element(desktopNavigation));
-    expect(tester.widget<Container>(desktopNavigation).color, palette.sidebar);
     expect(
       tester.getSize(desktopNavigation).width,
       AppLayout.desktopSidebarWidth,
@@ -249,10 +239,10 @@ void main() {
           .descendant(of: desktopConnect, matching: find.byType(Material))
           .first,
     );
-    expect(selectedDesktopSurface.color, palette.card);
+    expect(selectedDesktopSurface.color, palette.primarySolid);
     expect(
       selectedDesktopSurface.borderRadius,
-      BorderRadius.circular(AppRadii.control),
+      BorderRadius.circular(AppRadii.cta),
     );
     expect(selectedDesktopSurface.shape, isNull);
     expect(
@@ -305,28 +295,28 @@ void main() {
     );
     expect(navigation, findsOneWidget);
     final navigationCard = tester.widget<Container>(navigation);
-    expect(navigationCard.margin, const EdgeInsets.fromLTRB(12, 0, 12, 10));
+    expect(navigationCard.margin, const EdgeInsets.fromLTRB(14, 0, 14, 12));
     expect(navigationCard.padding, const EdgeInsets.all(6));
     final decoration = navigationCard.decoration! as BoxDecoration;
-    expect(decoration.color, palette.card);
-    expect(decoration.borderRadius, BorderRadius.circular(22));
+    expect(decoration.color, palette.popover);
+    expect(decoration.borderRadius, BorderRadius.circular(28));
     expect(
       find.descendant(of: navigation, matching: find.byType(InkWell)),
-      findsNWidgets(5),
+      findsNWidgets(3),
     );
     expect(
       find.byKey(const ValueKey('primary-navigation-settings')),
-      findsNothing,
+      findsOneWidget,
     );
     expect(
       tester.widget<Semantics>(connectDestination).properties.label,
-      'Connect',
+      'Home',
     );
     expect(
       tester.widget<Semantics>(connectDestination).properties.selected,
       isTrue,
     );
-    expect(tester.getSize(connectDestination).height, 56);
+    expect(tester.getSize(connectDestination).height, 62);
     final selectedMobileSurface = tester.widget<Material>(
       find
           .descendant(of: connectDestination, matching: find.byType(Material))
@@ -346,13 +336,14 @@ void main() {
     router.go('/settings');
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/settings');
-    expect(navigation, findsNothing);
+    expect(navigation, findsOneWidget);
     for (final path in ['/settings', '/settings/details']) {
       router.go(path);
       await tester.pumpAndSettle();
       final root = path == '/settings';
       final content = root ? 'settings-content' : 'details';
-      expect(navigation, findsNothing);
+      // Detail pages own the full height; only the tab root keeps the bar.
+      expect(navigation, root ? findsOneWidget : findsNothing);
       expect(find.text(content), findsOneWidget);
 
       final branchNavigator = Navigator.of(tester.element(find.text(content)));
@@ -384,7 +375,7 @@ void main() {
 
       expect(find.byType(AppDialog), findsNothing);
       expect(router.routeInformationProvider.value.uri.path, path);
-      expect(navigation, findsNothing);
+      expect(navigation, root ? findsOneWidget : findsNothing);
       expect(find.text(content), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
@@ -399,7 +390,7 @@ void main() {
     expect(find.byType(AppDialog), findsNothing);
     expect(router.routeInformationProvider.value.uri.path, '/settings');
     expect(find.text('settings-content'), findsOneWidget);
-    expect(navigation, findsNothing);
+    expect(navigation, findsOneWidget);
     expect(tester.takeException(), isNull);
 
     router.go('/settings/details');
@@ -479,10 +470,7 @@ void main() {
             Directionality.of(tester.element(navigation)),
             locale.languageCode == 'fa' ? TextDirection.rtl : TextDirection.ltr,
           );
-          final destinations = AppPrimaryDestination.values.where(
-            (primary) => primary != AppPrimaryDestination.settings,
-          );
-          for (final primary in destinations) {
+          for (final primary in AppPrimaryDestination.values) {
             final destination = find.byKey(
               ValueKey('primary-navigation-${primary.name}'),
             );
@@ -493,7 +481,7 @@ void main() {
                 AppLayout.touchExtent(0, platform: platform),
               ),
             );
-            expect(size.height, greaterThanOrEqualTo(56));
+            expect(size.height, greaterThanOrEqualTo(62));
             expect(
               size.height,
               closeTo(
@@ -515,7 +503,7 @@ void main() {
             expect(
               size.height,
               greaterThanOrEqualTo(
-                iconRect.height + 5 + labelRect.height + 12 - .01,
+                iconRect.height + 6 + labelRect.height + 12 - .01,
               ),
             );
             expect(labelRect.left, greaterThanOrEqualTo(destinationRect.left));
@@ -559,7 +547,7 @@ void main() {
               .height;
           expect(
             destinationHeight,
-            scale > 1 ? greaterThan(56) : greaterThanOrEqualTo(56),
+            scale > 1 ? greaterThan(62) : greaterThanOrEqualTo(62),
           );
           if (locale.languageCode == 'fa') {
             expect(
@@ -571,7 +559,7 @@ void main() {
               greaterThan(
                 tester
                     .getCenter(
-                      find.byKey(const ValueKey('primary-navigation-xray')),
+                      find.byKey(const ValueKey('primary-navigation-settings')),
                     )
                     .dx,
               ),
@@ -1033,13 +1021,9 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final primary in AppPrimaryDestination.values) {
-        if (primary == AppPrimaryDestination.settings) {
-          router.go(primary.rootPath);
-        } else {
-          await tester.tap(
-            find.byKey(ValueKey('primary-navigation-${primary.name}')),
-          );
-        }
+        await tester.tap(
+          find.byKey(ValueKey('primary-navigation-${primary.name}')),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text('open-${primary.name}'));
         await tester.pumpAndSettle();
@@ -1058,22 +1042,15 @@ void main() {
           router.routeInformationProvider.value.uri.path,
           primary.rootPath,
         );
-        if (primary == AppPrimaryDestination.settings) {
-          expect(
-            find.byKey(const ValueKey('primary-mobile-navigation')),
-            findsNothing,
-          );
-        } else {
-          expect(
-            tester
-                .widget<Semantics>(
-                  find.byKey(ValueKey('primary-navigation-${primary.name}')),
-                )
-                .properties
-                .selected,
-            isTrue,
-          );
-        }
+        expect(
+          tester
+              .widget<Semantics>(
+                find.byKey(ValueKey('primary-navigation-${primary.name}')),
+              )
+              .properties
+              .selected,
+          isTrue,
+        );
         expect(tester.takeException(), isNull);
       }
     },

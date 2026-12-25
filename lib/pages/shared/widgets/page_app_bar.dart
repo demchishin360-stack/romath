@@ -1,11 +1,6 @@
 import 'package:macos_window_utils/widgets/macos_toolbar_passthrough.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/pages/main/desktop_window.dart';
-import 'package:go_router/go_router.dart';
-import 'package:onexray/pages/main/navigation.dart';
-import 'package:onexray/pages/theme/layout.dart';
-import 'package:onexray/l10n/localizations/app_localizations.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Uses the standard themed AppBar and preserves native macOS hit forwarding.
 class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -48,34 +43,6 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
       }
     }
     final effectiveActions = <Widget>[...?actions];
-    Widget? mobileSettingsAction;
-    final router = GoRouter.maybeOf(context);
-    if (router != null &&
-        route != null &&
-        route.isFirst &&
-        route.isCurrent &&
-        TickerMode.valuesOf(context).enabled &&
-        MediaQuery.sizeOf(context).width <= AppLayout.mobileBreakpoint) {
-      final match = router.routerDelegate.currentConfiguration.lastOrNull;
-      final settings = route.settings;
-      // Imperative routes have no GoRouterState association. Read the active
-      // match without walking ancestors of a nested Navigator.
-      final path = match?.matchedLocation;
-      if (settings is Page<Object?> &&
-          match != null &&
-          settings.key == match.pageKey &&
-          AppPrimaryDestination.values.any(
-            (p) => p != AppPrimaryDestination.settings && p.rootPath == path,
-          )) {
-        mobileSettingsAction = IconButton(
-          key: const ValueKey('mobile-settings-action'),
-          tooltip: AppLocalizations.of(context)!.prototypeSettings,
-          icon: const Icon(LucideIcons.settings2),
-          onPressed: () =>
-              router.push<void>('$path/${AppPageDestination.settings.segment}'),
-        );
-      }
-    }
     Widget passThrough(Widget child) =>
         forwardClicks ? _AnimatedToolbarPassthrough(child: child) : child;
     final pageTitle = title;
@@ -95,7 +62,6 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         for (final action in effectiveActions) passThrough(action),
         if (headingAction != null) passThrough(headingAction!),
-        if (mobileSettingsAction != null) passThrough(mobileSettingsAction),
       ],
       bottom: bottom,
     );

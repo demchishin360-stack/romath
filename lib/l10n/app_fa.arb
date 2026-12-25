@@ -1,5 +1,5 @@
 {
-  "navigationRoutingShort": "مسیریابی",
+  "navigationHome": "خانه",
   "homeMeasureLatency": "اندازه‌گیری تأخیر",
   "homeLatency": "{latency} میلی‌ثانیه",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},
@@ -65,7 +65,6 @@
   "pageRoutingDescription": "روش ترافیک را انتخاب کنید یا پیکربندی‌های مسیریابی را مدیریت کنید.",
   "headerSwitchToLight": "تغییر به پوسته روشن",
   "headerSwitchToDark": "تغییر به پوسته تیره",
-  "navigationWorkspace": "فضای کاری",
   "navigationSystemAndCore": "سیستم و هسته",
   "serverDialingTitle": "اتصال به سرور",
   "serverDialingDomainStrategy": "تبدیل نام دامنه",
