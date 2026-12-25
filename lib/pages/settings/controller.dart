@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:onexray/service/shared/failure.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:in_app_review/in_app_review.dart';
 import 'package:onexray/core/constants/preferences.dart';
 import 'package:onexray/core/pigeon/host_api.dart';
 import 'package:onexray/core/tools/platform.dart';
@@ -76,16 +75,7 @@ class SettingsPageState {
   );
 }
 
-enum SettingsLink {
-  documentation,
-  releaseNotes,
-  review,
-  community,
-  feedback,
-  source,
-  credits,
-  privacy,
-}
+enum SettingsLink { documentation, source, credits }
 
 class SettingsController extends PageCubit<SettingsPageState> {
   SettingsController() : super(const SettingsPageState()) {
@@ -289,30 +279,12 @@ class SettingsController extends PageCubit<SettingsPageState> {
     emit(state.copyWith(clearFailure: true));
     final uri = switch (link) {
       SettingsLink.documentation => DocURLHelper.docUri(),
-      SettingsLink.releaseNotes => Uri.parse(
-        'https://github.com/YuanDevTeam/OneXray/releases',
-      ),
-      SettingsLink.review => null,
-      SettingsLink.community => Uri.parse('https://t.me/YuanDevTeam'),
-      SettingsLink.feedback => Uri.parse(
-        'https://github.com/YuanDevTeam/OneXray/issues/new',
-      ),
       SettingsLink.source => Uri.parse(
         'https://github.com/YuanDevTeam/OneXray',
       ),
       SettingsLink.credits => DocURLHelper.creditsUri(),
-      SettingsLink.privacy => DocURLHelper.privacyUri(),
     };
     try {
-      if (uri == null) {
-        final review = InAppReview.instance;
-        if (await review.isAvailable()) {
-          await review.requestReview();
-        } else if (context.mounted) {
-          _showUnavailable(context);
-        }
-        return;
-      }
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
         if (context.mounted) {
           _showUnavailable(context, 'No application could open this link.');

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:onexray/core/tools/platform.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/settings/controller.dart';
 import 'package:onexray/pages/shared/widgets/page_app_bar.dart';
@@ -35,7 +34,7 @@ class AboutOneXrayPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SettingSection(
-                      title: 'OneXray',
+                      title: 'Romath',
                       padding: EdgeInsets.zero,
                       dividerIndent: 0,
                       children: [
@@ -49,33 +48,30 @@ class AboutOneXrayPage extends StatelessWidget {
                           value: state.xrayVersion,
                           compact: true,
                         ),
-                        BlocBuilder<AppEventBus, AppEventBusState>(
-                          builder: (context, preferences) {
-                            final session = preferences.appUpdateSession;
-                            return SettingRow(
-                              title: l10n.prototypeCheckAppUpdates,
-                              leading: const Icon(LucideIcons.refreshCw),
-                              subtitle: _updateSubtitle(l10n, session),
-                              titleTrailing: session == null
-                                  ? null
-                                  : const SettingsUpdateDot(),
-                              showChevron: true,
-                              trailing:
-                                  preferences.downloading ||
-                                      state.checkingUpdate ||
-                                      (session?.isBusy ?? false)
-                                  ? const ButtonProgressIndicator(size: 20)
-                                  : null,
-                              onTap: state.checkingUpdate
-                                  ? null
-                                  : () => controller.checkUpdate(context),
-                            );
-                          },
-                        ),
-                        _LinkRow(
-                          label: l10n.prototypeReleaseNotes,
-                          link: SettingsLink.releaseNotes,
-                        ),
+                        if (AppUpdateService.enabled)
+                          BlocBuilder<AppEventBus, AppEventBusState>(
+                            builder: (context, preferences) {
+                              final session = preferences.appUpdateSession;
+                              return SettingRow(
+                                title: l10n.prototypeCheckAppUpdates,
+                                leading: const Icon(LucideIcons.refreshCw),
+                                subtitle: _updateSubtitle(l10n, session),
+                                titleTrailing: session == null
+                                    ? null
+                                    : const SettingsUpdateDot(),
+                                showChevron: true,
+                                trailing:
+                                    preferences.downloading ||
+                                        state.checkingUpdate ||
+                                        (session?.isBusy ?? false)
+                                    ? const ButtonProgressIndicator(size: 20)
+                                    : null,
+                                onTap: state.checkingUpdate
+                                    ? null
+                                    : () => controller.checkUpdate(context),
+                              );
+                            },
+                          ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -91,35 +87,14 @@ class AboutOneXrayPage extends StatelessWidget {
 
                           link: SettingsLink.documentation,
                         ),
-                        if (AppPlatform.isMobile || AppPlatform.isMacOS)
-                          _LinkRow(
-                            label: l10n.prototypeRateOneXray,
-
-                            link: SettingsLink.review,
-                          ),
                         _LinkRow(
-                          label: l10n.prototypeCommunity,
-
-                          link: SettingsLink.community,
-                        ),
-                        _LinkRow(
-                          label: l10n.prototypeSendFeedback,
-
-                          link: SettingsLink.feedback,
-                        ),
-                        _LinkRow(
-                          label: l10n.prototypeSourceCode,
+                          label: l10n.aboutBasedOnOneXray,
 
                           link: SettingsLink.source,
                         ),
                         _LinkRow(
                           label: l10n.prototypeAcknowledgements,
                           link: SettingsLink.credits,
-                        ),
-                        _LinkRow(
-                          label: l10n.prototypePrivacyPolicy,
-
-                          link: SettingsLink.privacy,
                         ),
                       ],
                     ),
@@ -166,13 +141,8 @@ class _LinkRow extends StatelessWidget {
       title: label,
       leading: Icon(switch (link) {
         SettingsLink.documentation => LucideIcons.bookOpen,
-        SettingsLink.releaseNotes => LucideIcons.history,
-        SettingsLink.review => LucideIcons.star,
-        SettingsLink.community => LucideIcons.messagesSquare,
-        SettingsLink.feedback => LucideIcons.messageSquare,
         SettingsLink.source => LucideIcons.code,
         SettingsLink.credits => LucideIcons.heart,
-        SettingsLink.privacy => LucideIcons.shieldCheck,
       }),
       trailing: const Icon(LucideIcons.chevronRightDir, size: 17),
       onTap: () => context.read<SettingsController>().openLink(context, link),

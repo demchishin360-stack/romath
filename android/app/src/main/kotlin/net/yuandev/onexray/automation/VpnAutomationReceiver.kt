@@ -41,8 +41,8 @@ class VpnAutomationReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_START = "net.yuandev.onexray.action.START_VPN"
-        const val ACTION_STOP = "net.yuandev.onexray.action.STOP_VPN"
+        const val ACTION_START = "app.romath.client.action.START_VPN"
+        const val ACTION_STOP = "app.romath.client.action.STOP_VPN"
         const val EXTRA_TOKEN = "token"
     }
 }

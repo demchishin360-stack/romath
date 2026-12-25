@@ -489,7 +489,7 @@ void main() {
 
   for (final success in [true, false]) {
     testWidgets(
-      'About release notes uses the real releases link and launch feedback: $success',
+      'About credits upstream, hides updates and links its source and launch feedback: $success',
       (tester) async {
         final urls = <String>[];
         const channel = MethodChannel('plugins.flutter.io/url_launcher');
@@ -510,14 +510,15 @@ void main() {
           tester.element(find.byType(AboutOneXrayPage)),
         )!;
         expect(find.text(l.aboutSupportDisclaimer), findsOneWidget);
-        final row = find.widgetWithText(SettingRow, l.prototypeReleaseNotes);
+        expect(find.text(l.prototypeCheckAppUpdates), findsNothing);
+        final row = find.widgetWithText(SettingRow, l.aboutBasedOnOneXray);
         expect(row, findsOneWidget);
         await tester.ensureVisible(row);
         await tester.pumpAndSettle();
         final controller = tester.element(row).read<SettingsController>();
         await tester.tap(row);
         await tester.pumpAndSettle();
-        expect(urls, ['https://github.com/YuanDevTeam/OneXray/releases']);
+        expect(urls, ['https://github.com/YuanDevTeam/OneXray']);
         if (success) {
           expect(controller.state.failure, isNull);
         } else {

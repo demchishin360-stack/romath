@@ -13,8 +13,17 @@ install(FILES
         COMPONENT Runtime)
 
 install(PROGRAMS
-        "${APP_DIR}/OneXrayCore.exe"
+        "${APP_DIR}/RomathCore.exe"
         "${APP_DIR}/vole-windows-vpn-host.exe"
         "${APP_DIR}/vole-windows-session-host.exe"
+        DESTINATION "${CMAKE_INSTALL_PREFIX}"
+        COMPONENT Runtime)
+
+# GPL-3.0 terms and upstream attribution travel with every binary package.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE"
+        DESTINATION "${CMAKE_INSTALL_PREFIX}"
+        RENAME "LICENSE.txt"
+        COMPONENT Runtime)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/NOTICE.txt"
         DESTINATION "${CMAKE_INSTALL_PREFIX}"
         COMPONENT Runtime)

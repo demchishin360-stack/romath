@@ -301,7 +301,7 @@ void main() {
       expect(inno.isMsix, isFalse);
       expect(inno.isInnoInstalled(), isTrue);
       expect(inno.appcastOs, 'windows-x64');
-      expect(inno.installerAssetName, 'OneXray-windows-amd64.exe');
+      expect(inno.installerAssetName, 'Romath-windows-amd64.exe');
 
       final msix = WindowsInstallerEnvironment(
         windowsMode: WindowsMode.msix,
@@ -313,7 +313,7 @@ void main() {
       expect(msix.isMsix, isTrue);
       expect(msix.isInnoInstalled(), isFalse);
       expect(msix.appcastOs, 'windows-arm64');
-      expect(msix.installerAssetName, 'OneXray-windows-arm64.exe');
+      expect(msix.installerAssetName, 'Romath-windows-arm64.exe');
 
       // Portable ZIP without unins000.exe is not treated as Inno install.
       final zip = WindowsInstallerEnvironment(

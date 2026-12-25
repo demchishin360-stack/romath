@@ -21,6 +21,12 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
+  test('the app never checks upstream releases', () async {
+    expect(AppUpdateService.enabled, isFalse);
+    final result = await AppUpdateService().checkForUpdate();
+    expect(result.status, AppUpdateCheckStatus.upToDate);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
   const launcherChannel = MethodChannel('plugins.flutter.io/url_launcher');
   const editionChannel = BasicMessageChannel<Object?>(

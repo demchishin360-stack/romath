@@ -98,8 +98,8 @@ void main() {
       expect(material.colorScheme.outline, shad.border);
       expect(palette.border, const Color(0xFF35363E));
       expect(palette.input, const Color(0xFF50525B));
-      expect(palette.primary, const Color(0xFF91B3FF));
-      expect(palette.primarySolid, const Color(0xFF3268EF));
+      expect(palette.primary, const Color(0xFF67D8EF));
+      expect(palette.primarySolid, const Color(0xFF0E7490));
       expect(palette.foreground, const Color(0xFFF2F3F5));
     });
 

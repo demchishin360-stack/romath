@@ -301,8 +301,8 @@ class WindowsPackagingTest(unittest.TestCase):
     def test_installer_identity_remains_stable(self):
         config = self.config.read_text()
         for setting in (
-            "app_id: 835d7bbd-85bb-4c73-97f8-ce0740f151a7",
-            "executable_name: OneXray.exe",
+            "app_id: bfa58177-36e1-47e5-b930-6ed5a20c9c61",
+            "executable_name: Romath.exe",
             "privileges_required: lowest",
         ):
             self.assertIn(setting, config)

@@ -103,7 +103,7 @@ final class ProcessProxyCoreSession implements ProxyCoreSession {
            (Platform.isWindows
                ? p.join(
                    p.dirname(Platform.resolvedExecutable),
-                   'OneXrayCore.exe',
+                   'RomathCore.exe',
                  )
                : LinuxFfiApi().corePath),
        _startProcess = startProcess ?? Process.start,

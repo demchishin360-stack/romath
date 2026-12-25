@@ -259,7 +259,7 @@ class PingService {
         }
       }
       if (sources.isEmpty) continue;
-      final results = await (_batchOverride ?? PingBatchRunner.run)(
+      final results = await (_batchOverride ?? measureLatency)(
         sources,
         pingState,
       );
@@ -280,6 +280,13 @@ class PingService {
       });
     }
   }
+
+  /// Saved latency is one round trip on an open connection. Including the
+  /// connection and TLS setup would show several times the server's delay.
+  static Future<List<PingBatchResult>> measureLatency(
+    List<PingBatchSource> sources,
+    PingState pingState,
+  ) => PingBatchRunner.run(sources, pingState, warm: true);
 
   PingBatchSource? _makePingSource(CoreConfigData row) {
     if (!EmptyTool.checkString(row.data)) {

@@ -52,8 +52,8 @@ void main() {
       ),
     );
     await share.sendText(const ShareText(title: '  ', text: ' exact text '));
-    expect(sent.title, 'OneXray');
-    expect(sent.subject, 'OneXray');
+    expect(sent.title, 'Romath');
+    expect(sent.subject, 'Romath');
     expect(sent.text, ' exact text ');
     expect(sent.sharePositionOrigin, isNull);
   });

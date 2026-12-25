@@ -8,16 +8,30 @@ import 'package:onexray/service/shared/share/app_link_model.dart';
 import 'package:onexray/service/servers/subscription/model.dart';
 
 abstract final class OneXrayAppLinkParser {
-  static const scheme = 'onexray';
-  static const host = 'onexray.com';
+  static const scheme = 'romath';
+  static const host = 'import';
+
+  /// Links created by upstream OneXray stay importable.
+  static const legacyScheme = 'onexray';
+  static const legacyHost = 'onexray.com';
+
+  static bool isAppScheme(String? value) {
+    final normalized = value?.toLowerCase();
+    return normalized == scheme || normalized == legacyScheme;
+  }
 
   static const configPath = '/config/add';
   static const subscriptionPath = '/sub/add';
   static const geoDataPath = '/dat/add';
 
   static OneXrayAppLink? parse(Uri uri) {
-    if (uri.scheme.toLowerCase() != scheme ||
-        uri.host.toLowerCase() != host ||
+    final expectedHost = switch (uri.scheme.toLowerCase()) {
+      scheme => host,
+      legacyScheme => legacyHost,
+      _ => null,
+    };
+    if (expectedHost == null ||
+        uri.host.toLowerCase() != expectedHost ||
         uri.hasPort ||
         uri.userInfo.isNotEmpty) {
       return null;

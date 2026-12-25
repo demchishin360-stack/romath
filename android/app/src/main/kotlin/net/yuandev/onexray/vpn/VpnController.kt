@@ -1,6 +1,7 @@
 package net.yuandev.onexray.vpn
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -42,7 +43,24 @@ object VpnController {
         )
     }
 
-    fun readVpnRunning(context: Context): Boolean {
+    /**
+     * Other clients use the same tunnel addresses (INCY also takes 198.18.0.1),
+     * so an address match alone never proves that the active VPN is ours.
+     */
+    fun readVpnRunning(context: Context): Boolean =
+        isOwnServiceRunning(context) && hasVpnInterface()
+
+    // Deprecated for inspecting other apps; it still reports the caller's own
+    // services, including those in the :native process.
+    @Suppress("DEPRECATION")
+    internal fun isOwnServiceRunning(context: Context): Boolean {
+        val service = ComponentName(context, OneVpnService::class.java)
+        return context.getSystemService(ActivityManager::class.java)
+            .getRunningServices(Int.MAX_VALUE)
+            .any { it.service == service }
+    }
+
+    private fun hasVpnInterface(): Boolean {
         try {
             val interfaces = NetworkInterface.getNetworkInterfaces() ?: return false
             while (interfaces.hasMoreElements()) {
@@ -84,6 +102,16 @@ object VpnController {
             action = OneVpnService.ACTION_START
         }
 
+    /**
+     * Status reads and stop must not evaluate the permission: once the user has
+     * consented, VpnService.prepare() takes the VPN away from another app.
+     */
+    val passivePermission: PlatformPermissionResult
+        get() = PlatformPermissionResult(
+            PlatformPermissionKind.ANDROID_VPN, PlatformPermissionState.NOT_REQUIRED, null,
+        )
+
+    /** Claims the device VPN when already consented; call only to start it. */
     fun queryPermission(context: Context): PlatformPermissionResult {
         val kind = when {
             VpnService.prepare(context) != null -> PlatformPermissionKind.ANDROID_VPN

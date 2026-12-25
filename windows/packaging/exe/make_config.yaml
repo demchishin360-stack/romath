@@ -1,12 +1,12 @@
-app_id: 835d7bbd-85bb-4c73-97f8-ce0740f151a7
-publisher_name: YuanDevLLC
-publisher_url: https://onexray.com
-display_name: OneXray
-executable_name: OneXray.exe
+app_id: bfa58177-36e1-47e5-b930-6ed5a20c9c61
+publisher_name: Romath
+display_name: Romath
+executable_name: Romath.exe
 script_template: inno_setup.iss
 create_desktop_icon: true
 setup_icon_file: windows\runner\resources\app_icon.ico
-install_dir_name: '{autopf}\OneXray'
+install_dir_name: '{autopf}\Romath'
 privileges_required: lowest
 locales:
   - en
+  - ru

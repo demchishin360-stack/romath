@@ -291,7 +291,7 @@ class ServerImportFormPage extends StatelessWidget {
                     controller: controller.text,
                     contextMenuBuilder: appInputContextMenuBuilder,
                     placeholder: const Text(
-                      'vless://, vmess://, trojan://, ss://, https://, onexray://',
+                      'vless://, vmess://, trojan://, ss://, https://, romath://',
                     ),
                     expands: true,
                     editableTextSize: const Size(double.infinity, 98),

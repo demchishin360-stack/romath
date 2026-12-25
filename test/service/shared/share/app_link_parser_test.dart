@@ -8,6 +8,16 @@ import 'package:onexray/service/shared/share/app_link_model.dart';
 import 'package:onexray/service/shared/share/app_link_parser.dart';
 
 void main() {
+  test('accepts Romath and legacy OneXray links, never mixed hosts', () {
+    OneXrayAppLink? parse(String origin) => OneXrayAppLinkParser.parse(
+      Uri.parse('$origin/sub/add?url=https%3A%2F%2Fexample.test%2Fs#Name'),
+    );
+    expect(parse('romath://import'), isA<OneXraySubscriptionLink>());
+    expect(parse('onexray://onexray.com'), isA<OneXraySubscriptionLink>());
+    expect(parse('romath://onexray.com'), isNull);
+    expect(parse('onexray://import'), isNull);
+  });
+
   group('config links', () {
     for (final entry in const <String, OneXrayConfigLinkType>{
       'outbound': OneXrayConfigLinkType.outbound,

@@ -366,7 +366,10 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
                     Icon(_icon(primary), size: 19, color: color),
                     const SizedBox(height: 5),
                     Text(
-                      _label(context, primary),
+                      // Five tabs leave no room for the full routing title.
+                      primary == AppPrimaryDestination.routing
+                          ? AppLocalizations.of(context)!.navigationRoutingShort
+                          : _label(context, primary),
                       textAlign: TextAlign.center,
                       style:
                           (selected
@@ -485,7 +488,7 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
                             const SizedBox(width: 9),
                             Expanded(
                               child: Text(
-                                'OneXray',
+                                'Romath',
                                 maxLines: 1,
                                 softWrap: false,
                                 overflow: TextOverflow.ellipsis,

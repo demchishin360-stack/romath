@@ -41,7 +41,7 @@ class WindowsMsixFfiApi extends WindowsFfiApi {
            notifyError ?? AppFlutterApi().vpnStatusController.addError,
        super.base();
 
-  static const _coreRelativePath = 'OneXrayCore.exe';
+  static const _coreRelativePath = 'RomathCore.exe';
 
   final WindowsNativeApi _native;
   final WindowsCoreProcess _coreProcess;

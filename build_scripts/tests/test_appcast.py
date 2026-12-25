@@ -306,7 +306,7 @@ class AppcastTest(unittest.TestCase):
         self.assertIn(
             "Flags: nowait skipifnotsilent; Check: ShouldRelaunchAfterSilentUpdate", iss
         )
-        self.assertIn("{param:ONEXRAY_RELAUNCH|0}", iss)
+        self.assertIn("{param:ROMATH_RELAUNCH|0}", iss)
 
     def test_openssl_cross_verifies_ed25519_signature_when_available(self):
         openssl = shutil.which("openssl")

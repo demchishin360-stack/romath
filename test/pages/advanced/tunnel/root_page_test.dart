@@ -110,7 +110,7 @@ void main() {
     );
     expect(root.effectiveIpv6, isTrue);
     expect(
-      find.text('Applies the next time you start VPN from OneXray.'),
+      find.text('Applies the next time you start VPN from Romath.'),
       findsOneWidget,
     );
     expect(find.byType(PolicyActions), findsNothing);

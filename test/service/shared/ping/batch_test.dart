@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:onexray/core/pigeon/messages.g.dart';
 import 'package:onexray/service/shared/ping/batch.dart';
+import 'package:onexray/service/shared/ping/service.dart';
 import 'package:onexray/service/shared/ping/state.dart';
 
 void main() {
@@ -54,6 +55,7 @@ void main() {
 
     final first = await PingBatchRunner.run(sources, state);
     final warm = await PingBatchRunner.run(sources, state, warm: true);
+    await PingService.measureLatency(sources, state);
 
     final expected = {
       'configs': [
@@ -65,6 +67,7 @@ void main() {
     };
     expect(payloads, [
       expected,
+      {...expected, 'warm': true},
       {...expected, 'warm': true},
     ]);
     expect(first.map((result) => result.delay), [0, 20]);

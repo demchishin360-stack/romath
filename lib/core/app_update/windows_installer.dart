@@ -9,11 +9,11 @@ import 'package:path/path.dart' as p;
 /// Detects whether the running Windows binary is an Inno Setup EXE installation
 /// (eligible for silent in-app updates) vs MSIX (Microsoft Store) or portable ZIP.
 final class WindowsInstallerEnvironment {
-  static const innoAppId = '835d7bbd-85bb-4c73-97f8-ce0740f151a7';
+  static const innoAppId = 'bfa58177-36e1-47e5-b930-6ed5a20c9c61';
   static const innoUninstallSubkey =
       r'Software\Microsoft\Windows\CurrentVersion\Uninstall\'
       '${innoAppId}_is1';
-  static const relaunchFlag = '/ONEXRAY_RELAUNCH=1';
+  static const relaunchFlag = '/ROMATH_RELAUNCH=1';
 
   final WindowsMode _windowsMode;
   final String _resolvedExecutable;
@@ -40,11 +40,11 @@ final class WindowsInstallerEnvironment {
       _abi == Abi.windowsArm64 ? 'windows-arm64' : 'windows-x64';
 
   String get installerAssetName => _abi == Abi.windowsArm64
-      ? 'OneXray-windows-arm64.exe'
-      : 'OneXray-windows-amd64.exe';
+      ? 'Romath-windows-arm64.exe'
+      : 'Romath-windows-amd64.exe';
 
-  /// True only when running an EXE build installed via OneXray's Inno Setup
-  /// installer (both `unins000.exe` next to `OneXray.exe` and the per-user
+  /// True only when running an EXE build installed via Romath's Inno Setup
+  /// installer (both `unins000.exe` next to `Romath.exe` and the per-user
   /// Uninstall registry entry point to this exact installation directory).
   bool isInnoInstalled() {
     if (_windowsMode != WindowsMode.exe) return false;

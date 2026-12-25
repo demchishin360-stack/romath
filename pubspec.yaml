@@ -73,7 +73,6 @@ dependencies:
   # markdown
   flutter_markdown_plus: ^1.1.0
   flutter_local_notifications: ^23.0.4
-  in_app_review: ^2.0.12
 
   isolate_manager: ^6.3.2
 
@@ -108,14 +107,14 @@ dependency_overrides:
   isolate_manager: ^6.3.2
 
 msix_config:
-  display_name: OneXray
-  publisher_display_name: Yuan Dev LLC
-  identity_name: YuanDevLLC.OneXray
-  publisher: CN=3666BCB5-5482-46DD-9C19-D8A7290A39FD
+  display_name: Romath
+  publisher_display_name: Romath
+  identity_name: Romath.Romath
+  publisher: CN=Romath
   logo_path: assets/logo.png
   # Preserve the blue margin; trimming it makes the X fill Windows app icons.
   trim_logo: false
-  protocol_activation: onexray
+  protocol_activation: romath
   languages: en-us
   capabilities: internetClientServer, privateNetworkClientServer, networkingVpnProvider
   startup_task:

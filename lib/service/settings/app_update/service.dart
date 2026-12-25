@@ -141,6 +141,10 @@ typedef WindowsInstallerVerifier = Future<bool> Function(
 });
 
 class AppUpdateService {
+  /// Romath has no release channel yet. The endpoints and signing key below
+  /// belong to upstream OneXray, so checks stay off until Romath has its own.
+  static bool enabled = false;
+
   static final AppUpdateService _singleton = AppUpdateService._internal();
 
   factory AppUpdateService() => _singleton;
@@ -160,7 +164,8 @@ class AppUpdateService {
           WindowsInstallerEnvironment.launchSilentInstaller,
       _exitForUpdate = _defaultExitForUpdate,
       _notifyReady = _defaultNotifyReady,
-      _restrictAppcastHost = true;
+      _restrictAppcastHost = true,
+      _requiresEnabled = true;
 
   @visibleForTesting
   AppUpdateService.forTesting({
@@ -205,7 +210,8 @@ class AppUpdateService {
            launchWindowsInstaller ??
            WindowsInstallerEnvironment.launchSilentInstaller,
        _exitForUpdate = exitForUpdate ?? _defaultExitForUpdate,
-       _notifyReady = notifyReady ?? _defaultNotifyReady;
+       _notifyReady = notifyReady ?? _defaultNotifyReady,
+       _requiresEnabled = false;
 
   final NetClient _client;
   final String _operatingSystem;
@@ -226,6 +232,7 @@ class AppUpdateService {
   final Future<void> Function() _exitForUpdate;
   final Future<void> Function(String version) _notifyReady;
   final bool _restrictAppcastHost;
+  final bool _requiresEnabled;
 
   StreamSubscription<NativeAppUpdateState>? _macosStateSubscription;
   CancelToken? _windowsCancelToken;
@@ -262,6 +269,9 @@ class AppUpdateService {
   }
 
   Future<AppUpdateCheckResult> checkForUpdate() async {
+    if (_requiresEnabled && !enabled) {
+      return const AppUpdateCheckResult.upToDate();
+    }
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = _parseVersion(packageInfo.version);
@@ -690,7 +700,7 @@ class AppUpdateService {
         RegExp(r'[^0-9A-Za-z._-]'),
         '_',
       );
-      final fileName = 'OneXray-$safeVersion-$targetOs.exe';
+      final fileName = 'Romath-$safeVersion-$targetOs.exe';
       final finalPath = p.join(updatesDir.path, fileName);
       final partPath = '$finalPath.part';
 

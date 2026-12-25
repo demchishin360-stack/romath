@@ -51,6 +51,90 @@ void main() {
     addTearDown(bus.close);
   });
 
+  testWidgets('home shows the current node, first nodes and its own plan', (
+    tester,
+  ) async {
+    final coordinator = _Coordinator();
+    addTearDown(coordinator.db.close);
+    addTearDown(coordinator.dispose);
+    CoreConfigData node(int id, int source) => CoreConfigData(
+      id: id,
+      name: 'Node $id',
+      type: 'outbound',
+      tags: '',
+      delay: PingDelayConstants.unknown,
+      subId: source,
+      manualSortOrder: 0,
+      favorite: false,
+      data: base64Encode(
+        utf8.encode('{"outbounds":[{"tag":"Node $id","protocol":"socks"}]}'),
+      ),
+    );
+    SubscriptionData source(int id, {bool reported = true}) => SubscriptionData(
+      id: id,
+      name: 'Plan $id',
+      url: 'https://source.example/$id',
+      panel: 'generic',
+      mode: 'appManaged',
+      hwidEnabled: false,
+      timestamp: DateTime(2026),
+      totalBytes: reported ? 1024 : null,
+      userInfoUpdatedAt: reported ? DateTime(2026) : null,
+    );
+    ConnectionConfiguration using(
+      ServerSelection selection, {
+      bool expert = false,
+      int? exit,
+    }) => ConnectionConfiguration(
+      connection: ConnectionSettings(
+        selection: selection,
+        expert: expert,
+        finalExitId: exit,
+      ),
+    );
+    final controller =
+        ConnectController(database: coordinator.db, coordinator: coordinator)
+          ..servers = [
+            for (var id = 1; id <= 8; id++) node(id, id == 8 ? 2 : 1),
+          ]
+          ..sources = [source(1), source(2), source(3, reported: false)];
+    addTearDown(controller.close);
+    await tester.pumpWidget(_testApp(const Scaffold(body: SizedBox())));
+    final l = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+    List<int?> ids() =>
+        controller.homeServers(l).map((item) => item.selection.id).toList();
+    List<String> plans() =>
+        controller.homeSubscriptions().map((item) => item.name).toList();
+
+    controller.configuration = using(const ServerSelection.automatic());
+    expect(ids(), [null, 1, 2, 3, 4, 5]);
+    expect(controller.homeServers(l).first.selected, isTrue);
+    expect(plans(), ['Plan 1', 'Plan 2']);
+
+    controller.configuration = using(const ServerSelection.server(8));
+    expect(ids(), [null, 8, 1, 2, 3, 4, 5]);
+    expect(controller.homeServers(l)[1].selected, isTrue);
+    expect(plans(), ['Plan 2']);
+
+    controller.configuration = using(const ServerSelection.source(3));
+    expect(ids().take(2), [null, 3]);
+    expect(controller.homeServers(l)[1].title, 'Plan 3');
+    expect(controller.homeSubscriptions().single.info, isNull);
+
+    controller.configuration = using(
+      const ServerSelection.automatic(),
+      exit: 1,
+    );
+    expect(ids(), isNot(contains(1)));
+
+    controller.configuration = using(
+      const ServerSelection.automatic(),
+      expert: true,
+    );
+    expect(ids(), isEmpty);
+    expect(plans(), isEmpty);
+  });
+
   testWidgets(
     'Provider shortcut saves offline and confirms only a changed running target',
     (tester) async {

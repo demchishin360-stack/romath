@@ -14,6 +14,7 @@ import 'package:onexray/pages/main/navigation.dart';
 import 'package:onexray/pages/shared/alert.dart';
 import 'package:onexray/pages/shared/page_cubit.dart';
 import 'package:onexray/pages/connect/dialogs.dart';
+import 'package:onexray/pages/connect/home_cards.dart';
 import 'package:onexray/pages/connect/provider_picker.dart';
 import 'package:onexray/pages/connect/routing/smart/exit_picker_controller.dart';
 import 'package:onexray/pages/connect/target_picker.dart';
@@ -23,12 +24,14 @@ import 'package:onexray/service/connect/coordinator.dart';
 import 'package:onexray/service/connect/runtime.dart';
 import 'package:onexray/service/connect/runtime_host.dart';
 import 'package:onexray/service/connect/settings.dart';
+import 'package:onexray/service/shared/ping/service.dart';
 import 'package:onexray/service/advanced/platform_policy.dart';
 import 'package:onexray/service/connect/routing/custom/service.dart';
 import 'package:onexray/service/connect/routing/custom/configuration.dart';
 
 import 'package:onexray/service/servers/catalog.dart';
 import 'package:onexray/service/servers/server.dart';
+import 'package:onexray/service/servers/subscription/user_info.dart';
 import 'package:onexray/pages/servers/catalog.dart';
 import 'package:onexray/pages/shared/connection_action.dart';
 
@@ -359,6 +362,103 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
     return '${l10n.connectionCandidates(count)} · ${l10n.connectionRequiredEntries(_configuredEntryCount(settings) ?? 1)}';
   }
 
+  static const homeServerLimit = 5;
+  static const homeSubscriptionLimit = 3;
+
+  /// Automatic selection, the current choice and the first nodes in the user's
+  /// own sort order. The full picker remains the place for everything else.
+  List<HomeServer> homeServers(AppLocalizations l) {
+    final settings = configuration.connection;
+    if (settings.expert) return const [];
+    final finalExit = settings.configuredFinalExitId;
+    final nodes = servers
+        .where(
+          (row) =>
+              row.id > 0 &&
+              row.id != finalExit &&
+              catalog.outboundEligible(row),
+        )
+        .toList();
+    if (nodes.isEmpty) return const [];
+    final selection = settings.selection;
+    final shown = nodes.take(homeServerLimit).toList();
+    int? latency(int? id) {
+      final row = servers.where((row) => row.id == id).firstOrNull;
+      return row != null && PingDelayConstants.isSuccessful(row.delay)
+          ? row.delay
+          : null;
+    }
+
+    final runtime = connectionView.phase == ConnectionPhase.connected
+        ? connectionView.runtime
+        : null;
+    HomeServer scope(ServerSelection value) => HomeServer(
+      selection: value,
+      title: _selectionName(l, value),
+      detail: l.connectionCandidates(candidateCount(value)),
+      // The scope shows the node it is actually using.
+      latency: value.kind == selection.kind && value.id == selection.id
+          ? latency(runtime?.entries.firstOrNull?.id)
+          : null,
+      selected: value.kind == selection.kind && value.id == selection.id,
+    );
+    HomeServer node(CoreConfigData row) => HomeServer(
+      selection: ServerSelection.server(row.id),
+      title: serverName(row),
+      detail: protocol(row),
+      health: row.type == CoreConfigType.outbound.name ? health(l, row) : null,
+      latency: latency(row.id),
+      selected:
+          selection.kind == SelectionKind.server && selection.id == row.id,
+    );
+    final current = selection.kind == SelectionKind.server
+        ? servers.where((row) => row.id == selection.id).firstOrNull
+        : null;
+    return [
+      scope(const ServerSelection.automatic()),
+      if (selection.kind == SelectionKind.source) scope(selection),
+      if (current != null && !shown.any((row) => row.id == current.id))
+        node(current),
+      ...shown.map(node),
+    ];
+  }
+
+  /// Tests every node shown on the home screen again, failed ones included.
+  Future<void> measureHomeServers(AppLocalizations l) =>
+      PingService().pingConfigIds([
+        for (final server in homeServers(l))
+          if (server.selection.kind == SelectionKind.server)
+            server.selection.id!,
+      ], force: true);
+
+  /// The plan behind the current choice, or every reported plan when the
+  /// choice spans several sources.
+  List<HomeSubscription> homeSubscriptions() {
+    final settings = configuration.connection;
+    if (settings.expert) return const [];
+    HomeSubscription item(SubscriptionData row) => HomeSubscription(
+      name: row.name,
+      info: SubscriptionUserInfo.fromSubscription(row),
+    );
+    final selection = settings.selection;
+    final sourceId = switch (selection.kind) {
+      SelectionKind.automatic => null,
+      SelectionKind.source => selection.id,
+      SelectionKind.server =>
+        servers.where((row) => row.id == selection.id).firstOrNull?.subId,
+    };
+    if (sourceId != null) {
+      final source = catalog.sourcesById[sourceId];
+      return [if (source != null) item(source)];
+    }
+    final items = sources.map(item).toList();
+    if (items.length == 1) return items;
+    return items
+        .where((item) => item.info != null)
+        .take(homeSubscriptionLimit)
+        .toList();
+  }
+
   // The runtime chooses the node identity; the badge shows that node's latest
   // successful probe, not a measurement of this session or a new selection.
   String? selectionHealth(AppLocalizations l10n) {
@@ -680,13 +780,15 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
     } else if (choice.rawId != null) {
       await selectRaw(context, choice.rawId!);
     } else if (choice.selection != null) {
-      final selection = choice.selection!;
-      await change(context, {
+      await selectServer(context, choice.selection!);
+    }
+  }
+
+  Future<void> selectServer(BuildContext context, ServerSelection selection) =>
+      change(context, {
         'expert': false,
         'selection': selection.toJson(),
       }, validateAssets: () => _validateSelection(selection));
-    }
-  }
 
   Future<void> chooseFinalExit(BuildContext context) async {
     if (connectionView.busy ||

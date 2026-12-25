@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:onexray/core/errors/failure.dart';
 
 import 'package:onexray/core/tools/platform.dart';
@@ -127,6 +129,32 @@ class AppHostApi {
     }
   }
 
+  /// Android asks only for an actual start, because even checking a granted VPN
+  /// permission disconnects another VPN app. One tap covers prompt and start.
+  @visibleForTesting
+  static Future<NativeVpnCommandResult> startWithPermission({
+    required Future<NativeVpnCommandResult> Function() start,
+    required Future<PlatformPermissionResult> Function() request,
+  }) async {
+    final result = await start();
+    if (!AppPlatform.isAndroid && !debugStartAsAndroid ||
+        result.state != NativeVpnCommandState.waitingForPlatformPermission) {
+      return result;
+    }
+    final permission = await request();
+    if (permission.state != PlatformPermissionState.granted &&
+        permission.state != PlatformPermissionState.notRequired) {
+      return NativeVpnCommandResult(
+        state: NativeVpnCommandState.waitingForPlatformPermission,
+        permission: permission,
+      );
+    }
+    return start();
+  }
+
+  @visibleForTesting
+  static bool debugStartAsAndroid = false;
+
   Future<NativeVpnCommandResult> _startVpn(
     String? windowsConfigYaml,
     WindowsVpnNetworkSettings? windowsNetworkSettings,
@@ -141,7 +169,10 @@ class AppHostApi {
         policy: windowsPolicy,
       );
     } else {
-      return _api.startVpn();
+      return startWithPermission(
+        start: _api.startVpn,
+        request: requestPlatformPermission,
+      );
     }
   }
 

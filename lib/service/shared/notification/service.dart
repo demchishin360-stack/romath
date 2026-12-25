@@ -26,10 +26,10 @@ final class NotificationService {
     );
     final WindowsInitializationSettings initializationSettingsWindows =
         WindowsInitializationSettings(
-          appName: 'OneXray',
-          appUserModelId: 'net.yuandev.onexray',
+          appName: 'Romath',
+          appUserModelId: 'app.romath.client',
           // Search online for GUID generators to make your own
-          guid: '835d7bbd-85bb-4c73-97f8-ce0740f151a7',
+          guid: 'bfa58177-36e1-47e5-b930-6ed5a20c9c61',
         );
     final initializationSettings = InitializationSettings(
       android: initializationSettingsAndroid,
@@ -79,12 +79,12 @@ final class NotificationService {
     if (AppPlatform.isAndroid) {
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
-          'net.yuandev.onexray',
-          'OneXray',
-          channelDescription: 'OneXray',
+          'app.romath.client',
+          'Romath',
+          channelDescription: 'Romath',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
-          ticker: 'OneXray',
+          ticker: 'Romath',
         ),
       );
       await _localNotification.show(

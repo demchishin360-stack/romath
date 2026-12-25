@@ -1,0 +1,12 @@
+Romath is a modified version of OneXray.
+
+OneXray: https://github.com/YuanDevTeam/OneXray
+Copyright (C) 2025-2026 Yuan Dev LLC
+Modifications: Copyright (C) 2026 Romath, first modified in December 2026.
+
+Romath is free software under the GNU General Public License, version 3.
+The complete license is in LICENSE.txt. There is NO WARRANTY, to the extent
+permitted by applicable law.
+
+This package also contains third-party components under their own licenses,
+including Xray-core (MPL-2.0), libXray, Vole, Wintun and Flutter.

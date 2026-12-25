@@ -356,7 +356,7 @@ class ServerImportService {
         final uri = item.uri;
         final link = item.link;
         if (link == null) {
-          if (uri?.scheme.toLowerCase() == OneXrayAppLinkParser.scheme) {
+          if (OneXrayAppLinkParser.isAppScheme(uri?.scheme)) {
             continue;
           }
           other.add(item.text);

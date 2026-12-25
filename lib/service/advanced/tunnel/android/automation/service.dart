@@ -18,8 +18,9 @@ class AndroidAutomationService {
   final AppleWidgetHostApi _appleApi;
   final bool _supportedIOS;
 
-  static const packageName = 'net.yuandev.onexray';
-  static const receiver = '$packageName.automation.VpnAutomationReceiver';
+  static const packageName = 'app.romath.client';
+  static const receiver =
+      'net.yuandev.onexray.automation.VpnAutomationReceiver';
   static const startAction = '$packageName.action.START_VPN';
   static const stopAction = '$packageName.action.STOP_VPN';
   static const parameters =

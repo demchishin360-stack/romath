@@ -195,7 +195,7 @@ abstract final class AppTheme {
       backgroundColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) return disabled(fill);
         if (states.contains(WidgetState.pressed)) {
-          return destructive ? hover : const Color(0xFF174FBF);
+          return destructive ? hover : const Color(0xFF164E63);
         }
         return states.contains(WidgetState.hovered) ? hover : fill;
       }),
@@ -275,7 +275,7 @@ abstract final class AppTheme {
         hoverBackgroundColor: palette.primarySolidHover,
         foregroundColor: palette.primaryForeground,
         hoverForegroundColor: palette.primaryForeground,
-        pressedBackgroundColor: const Color(0xFF174FBF),
+        pressedBackgroundColor: const Color(0xFF164E63),
         decoration: ctaDecoration,
         textStyle: AppTypography.control,
       ),
@@ -549,7 +549,7 @@ abstract final class AppTheme {
               return disabledButtonColor(palette.primarySolid);
             }
             if (states.contains(WidgetState.pressed)) {
-              return const Color(0xFF174FBF);
+              return const Color(0xFF164E63);
             }
             return states.contains(WidgetState.hovered)
                 ? palette.primarySolidHover

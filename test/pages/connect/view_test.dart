@@ -293,7 +293,7 @@ void main() {
       );
       await tester.pump();
       final l = AppLocalizations.of(tester.element(find.byType(ConnectView)))!;
-      expect(find.text(l.connectionPreparing), findsNWidgets(2));
+      expect(find.text(l.connectionPreparing), findsOneWidget);
       expect(
         find.byType(CircularProgressIndicator),
         reduceMotion || disableAnimations ? findsNothing : findsOneWidget,
@@ -500,7 +500,7 @@ void main() {
           ConnectionPhase.disconnecting => l.prototypePleaseWait,
           ConnectionPhase.failed => l.prototypeTryAgain,
         };
-        expect(find.text(title), findsNWidgets(2));
+        expect(find.text(title), findsOneWidget);
         expect(
           tester
               .widget<FilledButton>(find.widgetWithText(FilledButton, action))
@@ -855,7 +855,7 @@ void main() {
         );
         expect(find.text(l.prototypeConnectionFailed), findsNothing);
         expect(find.text(l.prototypeCheckNetwork), findsNothing);
-        expect(find.text(l.prototypeConnected), findsNWidgets(2));
+        expect(find.text(l.prototypeConnected), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

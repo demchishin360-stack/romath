@@ -10,6 +10,7 @@ import 'package:onexray/service/launch/app_startup.dart';
 import 'package:onexray/service/settings/app_update/service.dart';
 import 'package:onexray/service/advanced/xray/data_update/scheduler.dart';
 import 'package:onexray/service/connect/coordinator.dart';
+import 'package:onexray/service/connect/latency_refresh.dart';
 import 'package:onexray/service/connect/platform_requirements.dart';
 import 'package:onexray/service/shared/event_bus/service.dart';
 import 'package:onexray/service/advanced/xray/geodata/service.dart';
@@ -27,6 +28,7 @@ import 'package:onexray/service/advanced/tunnel/android/automation/service.dart'
 abstract final class ServiceManager {
   static Future<void>? _initFuture;
   static var _initialized = false;
+  static ConnectionLatencyRefresh? _latencyRefresh;
 
   static Future<void> serviceInit(BuildContext context) {
     if (_initialized) {
@@ -100,10 +102,12 @@ abstract final class ServiceManager {
     _initialized = true;
     await _runInit('LocalApiService', LocalApiService.instance.start);
     PingService().startAutomatic();
+    (_latencyRefresh ??= ConnectionLatencyRefresh()).start();
     unawaited(_checkUpdate());
   }
 
   static Future<void> _checkUpdate() async {
+    if (!AppUpdateService.enabled) return;
     try {
       final service = AppUpdateService();
       if (!await service.shouldRunAutomaticCheck()) return;
@@ -139,6 +143,8 @@ abstract final class ServiceManager {
   static void serviceDispose() {
     unawaited(LocalApiService.instance.stop());
     PingService().stopAutomatic();
+    _latencyRefresh?.stop();
+    _latencyRefresh = null;
     _initFuture = null;
     _initialized = false;
     TrayService().dispose();

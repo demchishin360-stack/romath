@@ -61,7 +61,7 @@ final class FileProxyJournalStore implements ProxyJournalStore {
     } catch (_) {
       await handle.close();
       throw StateError(
-        'Another OneXray instance owns the local proxy session.',
+        'Another Romath instance owns the local proxy session.',
       );
     }
   }

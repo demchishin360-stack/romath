@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import libXray.LibXray
+import net.yuandev.onexray.vpn.ProbeDialerController
 import net.yuandev.onexray.vpn.VpnController
 import net.yuandev.onexray.vpn.VpnStatusConnection
 import java.io.ByteArrayOutputStream
@@ -90,14 +91,14 @@ class AppHostApi(
                 val (status, sessionId) = vpnStatus.readSession()
                 callback(Result.success(NativeVpnCommandResult(
                     state = NativeVpnCommandState.SUCCESS,
-                    permission = queryPermissionNow(),
+                    permission = VpnController.passivePermission,
                     status = status,
                     message = if (status == VpnStatus.DISCONNECTED) VpnController.lastError else null,
                     sessionId = probeSessionId(sessionId),
                 )))
             } catch (error: Exception) {
                 VpnController.lastError = error.message ?: error.toString()
-                callback(Result.success(commandFailed(queryPermissionNow())))
+                callback(Result.success(commandFailed(VpnController.passivePermission)))
             }
         }
     }
@@ -129,10 +130,10 @@ class AppHostApi(
         scope.launch {
             try {
                 val status = vpnStatus.command(VpnStatus.DISCONNECTED) { VpnController.stopVpn(context) }
-                callback(Result.success(commandSuccess(queryPermissionNow(), status)))
+                callback(Result.success(commandSuccess(VpnController.passivePermission, status)))
             } catch (error: Exception) {
                 VpnController.lastError = error.message ?: error.toString()
-                callback(Result.success(commandFailed(queryPermissionNow())))
+                callback(Result.success(commandFailed(VpnController.passivePermission)))
             }
         }
     }
@@ -145,6 +146,7 @@ class AppHostApi(
         scope.launch {
             // Temporary cores share process-global Xray state. The VPN runs in :native.
             invokeMutex.withLock {
+                probeProtection
                 callback(runCatching { LibXray.invoke(requestJson) })
             }
         }
@@ -340,6 +342,9 @@ class AppHostApi(
     )
 
     private companion object {
+        // libXray keeps one controller list per process, not per Activity.
+        val probeProtection by lazy { LibXray.registerDialerController(ProbeDialerController()) }
+
         // The per-app list renders icons in a 31dp slot; 96px covers 3x density.
         const val ICON_SIZE_PX = 96
     }

@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "net.yuandev.onexray"
+        applicationId = "app.romath.client"
         minSdk = 29
         targetSdk = 37
         versionCode = flutter.versionCode
