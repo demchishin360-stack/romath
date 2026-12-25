@@ -25,6 +25,12 @@ String connectionFailureMessage(
 }) {
   issue ??= error == null ? null : connectionFailureReason(error);
   if (error is ConnectionHostException) permission ??= error.permission;
+  if (issue == 'otherVpnActive') {
+    final adapter = error is AppFailure ? failureDetails(error).trim() : '';
+    return adapter.isEmpty
+        ? l.connectionOtherVpnActive
+        : '${l.connectionOtherVpnActive}\n$adapter';
+  }
   final message = switch (issue) {
     'selectionUnavailable' =>
       '${l.prototypeNoAvailableEntries} · ${l.prototypeAddServers}',

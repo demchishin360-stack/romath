@@ -25,6 +25,49 @@ void main() {
     addTearDown(() => directory.delete(recursive: true));
   });
 
+  test('Windows names another VPN instead of failing on its address', () async {
+    var started = 0;
+    ConnectionRuntimeHost host(Map<String, List<String>> adapters) =>
+        ConnectionRuntimeHost(
+          readAdapters: () async => adapters,
+          writeStartFile: (_) async {},
+          startVpn: (_) async {
+            started++;
+            return NativeVpnCommandResult(
+              state: NativeVpnCommandState.success,
+              status: VpnStatus.connected,
+            );
+          },
+        );
+    final windows = _runtime(platform: ConnectionPlatform.windows);
+    const other = {
+      'Ethernet': ['192.168.0.15'],
+      'tun_other': ['198.18.0.1'],
+    };
+    await expectLater(
+      host(other).start(windows),
+      throwsA(
+        isA<ConnectionHostException>()
+            .having((error) => error.reason, 'reason', 'otherVpnActive')
+            .having((error) => error.cause, 'adapter', 'tun_other'),
+      ),
+    );
+    expect(started, 0);
+    // The app's own leftover adapter and unrelated ones do not block a start.
+    for (final adapters in [
+      const {
+        'RomathTun': ['198.18.0.1'],
+        'Ethernet': ['192.168.0.15'],
+      },
+      const <String, List<String>>{},
+    ]) {
+      expect((await host(adapters).start(windows)).connected, isTrue);
+    }
+    // Android replaces the other VPN itself.
+    expect((await host(other).start(_runtime())).connected, isTrue);
+    expect(started, 3);
+  });
+
   test('iOS submits its token and request without a Dart file write', () async {
     final runtime = _runtime(platform: ConnectionPlatform.ios);
     final host = ConnectionRuntimeHost(

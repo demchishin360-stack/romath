@@ -49,6 +49,16 @@ void main() {
       expect(
         connectionFailureMessage(
           l,
+          error: const ConnectionHostException(
+            'otherVpnActive',
+            cause: 'tun_other',
+          ),
+        ),
+        '${l.connectionOtherVpnActive}\ntun_other',
+      );
+      expect(
+        connectionFailureMessage(
+          l,
           error: const ConnectionResolutionException(
             ConnectionResolutionFailure.selectionUnavailable,
           ),

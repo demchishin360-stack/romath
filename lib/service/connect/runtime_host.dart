@@ -21,6 +21,7 @@ import 'package:onexray/service/advanced/platform_policy.dart';
 import 'package:onexray/service/connect/runtime.dart';
 import 'package:onexray/service/connect/settings.dart';
 import 'package:onexray/service/connect/traffic.dart';
+import 'package:onexray/service/connect/tunnel_conflict.dart';
 import 'package:onexray/service/shared/xray/metrics/model.dart';
 import 'package:path/path.dart' as p;
 
@@ -77,6 +78,7 @@ class ConnectionRuntimeHost {
   final Future<NativeVpnCommandResult> Function()? _readProxyStatus;
   final Future<NativeVpnCommandResult> Function(ConnectionRuntime)? _startProxy;
   final Future<NativeVpnCommandResult> Function()? _stopProxy;
+  final Future<TunnelAdapters> Function()? _readAdapters;
   bool? _runningProxy;
 
   ConnectionRuntimeHost({
@@ -94,6 +96,7 @@ class ConnectionRuntimeHost {
     Future<NativeVpnCommandResult> Function()? readProxyStatus,
     Future<NativeVpnCommandResult> Function(ConnectionRuntime)? startProxy,
     Future<NativeVpnCommandResult> Function()? stopProxy,
+    Future<TunnelAdapters> Function()? readAdapters,
   }) : _runDirectory = runDirectory,
        _readVpnStatus =
            readVpnStatus ??
@@ -112,6 +115,9 @@ class ConnectionRuntimeHost {
        _readProxyStatus = readProxyStatus,
        _startProxy = startProxy,
        _stopProxy = stopProxy,
+       // An injected VPN start must not depend on this computer's adapters.
+       _readAdapters =
+           readAdapters ?? (startVpn == null ? readTunnelAdapters : null),
        _metrics = readMetrics;
 
   Future<String?> beginPreparation() async {
@@ -425,6 +431,14 @@ class ConnectionRuntimeHost {
         wasCancelled = true;
       }),
     );
+    if (runtime.platform == ConnectionPlatform.windows && !runtime.isProxy) {
+      final conflict = conflictingTunnelAdapter(
+        await _readAdapters?.call() ?? const {},
+      );
+      if (conflict != null) {
+        throw ConnectionHostException('otherVpnActive', cause: conflict);
+      }
+    }
     final preparedIos =
         runtime.platform == ConnectionPlatform.ios && _startVpn == null;
     if (!preparedIos) {

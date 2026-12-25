@@ -1,6 +1,7 @@
 {
   "navigationHome": "首页",
   "homeConnect": "连接",
+  "connectionOtherVpnActive": "另一个 VPN 已开启。请将其关闭后重新连接。",
   "homeMeasureLatency": "测试延迟",
   "homeLatency": "{latency} 毫秒",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},

@@ -7,6 +7,9 @@ import 'package:onexray/service/shared/xray/lan_proxy_auth.dart';
 const lanProxyInboundTag = 'app-lan-proxy';
 const defaultLanProxyPort = 11024;
 
+/// The system adapter that Xray creates or reuses.
+const managedTunName = 'RomathTun';
+
 XrayInbound createTunInbound({
   List<String>? gateway,
   List<String>? dns,
@@ -19,7 +22,7 @@ XrayInbound createTunInbound({
   listen: NetConstants.proxyHost,
   protocol: 'tun',
   settings: XrayInboundTunSettings(
-    name: 'RomathTun',
+    name: managedTunName,
     mtu: VpnConstants.tunMtu,
     gateway: gateway,
     dns: dns,

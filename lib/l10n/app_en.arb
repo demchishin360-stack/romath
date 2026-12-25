@@ -1,6 +1,7 @@
 {
   "navigationHome": "Home",
   "homeConnect": "Connect",
+  "connectionOtherVpnActive": "Another VPN is on. Turn it off, then connect again.",
   "homeMeasureLatency": "Test latency",
   "homeLatency": "{latency} ms",
   "@homeLatency": {"placeholders": {"latency": {"type": "int"}}},
