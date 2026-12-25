@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:onexray/core/errors/failure.dart';
 
 import 'package:onexray/core/db/database/constants.dart';
 import 'package:onexray/core/pigeon/host_api.dart';
 import 'package:onexray/core/pigeon/model.dart';
 import 'package:onexray/service/shared/ping/state.dart';
+import 'package:onexray/service/shared/ping/uplink.dart';
 
 class PingBatchSource {
   final String xrayJson;
@@ -38,10 +40,55 @@ class PingBatchResult {
 class PingBatchRunner {
   static const maxBatchSize = 5;
 
+  /// Set once by the running app. Reads the adapter that bypasses a tunnel.
+  static Future<String?> Function()? readUplink;
+
   static Future<List<PingBatchResult>> run(
     List<PingBatchSource> sources,
     PingState pingState, {
     bool warm = false,
+    @visibleForTesting
+    Future<PingBatchResponse?> Function(PingBatchRequest)? send,
+  }) async {
+    final uplink = sources.isEmpty ? null : await readUplink?.call();
+    if (uplink == null) return _run(sources, pingState, warm: warm, send: send);
+    final results = await _run(
+      [
+        for (final source in sources)
+          PingBatchSource(
+            bindOutbounds(source.xrayJson, uplink),
+            outboundTag: source.outboundTag,
+          ),
+      ],
+      pingState,
+      warm: warm,
+      send: send,
+    );
+    // A server name can resolve to an address that only the tunnel knows.
+    final failed = [
+      for (var index = 0; index < results.length; index++)
+        if (!results[index].success) index,
+    ];
+    if (failed.isEmpty) return results;
+    final retried = await _run(
+      [for (final index in failed) sources[index]],
+      pingState,
+      warm: warm,
+      send: send,
+    );
+    final merged = [...results];
+    for (final (position, index) in failed.indexed) {
+      // Keep the direct error: it describes the server, not the tunnel.
+      if (retried[position].success) merged[index] = retried[position];
+    }
+    return merged;
+  }
+
+  static Future<List<PingBatchResult>> _run(
+    List<PingBatchSource> sources,
+    PingState pingState, {
+    required bool warm,
+    Future<PingBatchResponse?> Function(PingBatchRequest)? send,
   }) async {
     if (sources.isEmpty) {
       return const [];
@@ -69,7 +116,7 @@ class PingBatchRunner {
     );
     final PingBatchResponse? response;
     try {
-      response = await AppHostApi().pingBatch(request);
+      response = await (send ?? AppHostApi().pingBatch)(request);
     } catch (error) {
       return [
         for (final _ in sources) PingBatchResult.failed(failureDetails(error)),

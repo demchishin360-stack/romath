@@ -4,8 +4,8 @@ import 'package:onexray/service/connect/coordinator.dart';
 import 'package:onexray/service/shared/ping/service.dart';
 
 /// Replaces a missing or failed latency once a connection proves the server
-/// works. A successful value is kept: a test made through the active VPN
-/// travels the tunnel twice and would look slower than the server is.
+/// works. A successful value is kept: where a probe cannot leave the tunnel it
+/// travels the VPN twice and would look slower than the server is.
 class ConnectionLatencyRefresh {
   ConnectionLatencyRefresh({
     ConnectionCoordinator? coordinator,
