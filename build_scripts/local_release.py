@@ -60,7 +60,9 @@ def sign_release(
 
     output = packages / "appcast.xml"
     output.write_text(
-        appcast.build_appcast_xml(items=items, tag=tag, repository=REPOSITORY),
+        appcast.build_appcast_xml(
+            items=items, tag=tag, repository=REPOSITORY
+        ).replace("OneXray", "Romath"),
         encoding="utf-8",
     )
     return output, [item.os_name for item in items]
