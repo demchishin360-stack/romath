@@ -60,9 +60,7 @@ final class FileProxyJournalStore implements ProxyJournalStore {
       _lock = handle;
     } catch (_) {
       await handle.close();
-      throw StateError(
-        'Another Romath instance owns the local proxy session.',
-      );
+      throw StateError('Another Romath instance owns the local proxy session.');
     }
   }
 
