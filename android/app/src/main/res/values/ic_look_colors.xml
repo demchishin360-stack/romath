@@ -1,0 +1,9 @@
+<resources>
+    <color name="ic_look_back">#FF000000</color>
+    <color name="ic_look_back_neon">#FF000000</color>
+    <color name="ic_look_back_space">#FF000000</color>
+    <color name="ic_look_back_love">#FF000000</color>
+    <color name="ic_look_back_ocean">#FF334B47</color>
+    <color name="ic_look_back_sunset">#FF5B4130</color>
+    <color name="ic_look_back_garden">#FF3C4B38</color>
+</resources>

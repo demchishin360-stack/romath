@@ -34,7 +34,7 @@ class TrafficWidgetUpdateTest {
     @Test fun localeBroadcastRefreshesIdleWidgetAndPreservesConnectedSample() {
         val context = RuntimeEnvironment.getApplication()
         val manager = shadowOf(AppWidgetManager.getInstance(context))
-        val id = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.traffic_widget)
+        val id = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.widget_big_dot)
         for (status in listOf(VpnStatus.DISCONNECTED, VpnStatus.CONNECTED)) {
             val sample = if (status == VpnStatus.CONNECTED) TrafficSample(1024, 2048, 64, 128) else null
             TrafficWidgetProvider.publish(context, status, sample)
@@ -51,10 +51,11 @@ class TrafficWidgetUpdateTest {
                 view.layout(0, 0, view.measuredWidth, view.measuredHeight)
                 val action = if (status == VpnStatus.CONNECTED) R.string.traffic_stop_vpn else R.string.traffic_start_vpn
                 assertEquals(context.getString(action), view.findViewById<View>(R.id.traffic_action).contentDescription)
-                assertEquals(context.getString(R.string.traffic_download), view.findViewById<TextView>(R.id.traffic_download_label).text.toString())
+                assertEquals("↓ " + context.getString(R.string.traffic_download), view.findViewById<TextView>(R.id.traffic_download_label).text.toString())
                 assertEquals(context.resources.configuration.layoutDirection, view.layoutDirection)
                 if (sample != null) {
-                    assertTrue(view.findViewById<TextView>(R.id.traffic_download_session).text.contains("2 KB"))
+                    assertEquals("${TrafficSample.formatBytes(128)}/s",
+                        view.findViewById<TextView>(R.id.traffic_download_speed).text.toString())
                 }
                 assertNull(shadowOf(context).nextStartedService)
                 assertNull(shadowOf(context).nextStartedActivity)
@@ -89,7 +90,7 @@ class TrafficWidgetUpdateTest {
     @Test fun repeatedStartPublishesActualServiceResourceStateWithoutRestarting() {
         val context = RuntimeEnvironment.getApplication()
         val manager = shadowOf(AppWidgetManager.getInstance(context))
-        val id = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.traffic_widget)
+        val id = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.widget_big_dot)
         shadowOf(context).grantPermissions("${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         val controller = Robolectric.buildService(OneVpnService::class.java).create()
         val service = controller.get()

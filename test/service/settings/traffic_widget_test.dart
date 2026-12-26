@@ -20,7 +20,10 @@ void main() {
           null,
         ),
       );
-      expect(await TrafficWidgetService().requestPin(), supported);
+      expect(
+        await TrafficWidgetService().requestPin(HomeWidgetSize.small),
+        supported,
+      );
       expect(calls.map((call) => call.method), [
         'isRequestPinWidgetSupported',
         if (supported) 'requestPinWidget',
@@ -28,7 +31,7 @@ void main() {
       if (supported) {
         expect(
           calls.last.arguments['qualifiedAndroidName'],
-          TrafficWidgetService.provider,
+          HomeWidgetSize.small.provider,
         );
       }
     });

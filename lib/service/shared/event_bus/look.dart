@@ -13,6 +13,10 @@ enum LookBackground { dots, plain, stars, waves, glow }
 /// Movement of the button while it connects. Names are persisted.
 enum ConnectAnimation { run, pulse, fill, sparks }
 
+/// Android's launcher icon: the one closest to the current look, or a fixed
+/// one per ready look. Names are persisted.
+enum LauncherIcon { look, classic, neon, space, love, ocean, sunset, garden }
+
 /// Items on the button and figures around it. Names are persisted.
 enum DecorationKind {
   newYear,
@@ -46,6 +50,7 @@ class AppLook {
     this.seasonal = true,
     this.decoration = DecorationKind.newYear,
     this.pet = true,
+    this.icon = LauncherIcon.classic,
   });
 
   factory AppLook.decode(String? source) {
@@ -66,6 +71,7 @@ class AppLook {
         decoration:
             read(DecorationKind.values, 'decoration') ?? initial.decoration,
         pet: json['pet'] as bool? ?? initial.pet,
+        icon: read(LauncherIcon.values, 'icon') ?? initial.icon,
       );
     } catch (_) {
       // A damaged preference must not keep the app from starting.
@@ -87,6 +93,9 @@ class AppLook {
   /// The dot cat on the home screen.
   final bool pet;
 
+  /// Changing it can move the icon on some launchers, so only the user does.
+  final LauncherIcon icon;
+
   DecorationKind? decorationOn(DateTime date) =>
       seasonal ? DecorationKind.season(date) : decoration;
 
@@ -98,6 +107,7 @@ class AppLook {
     'seasonal': seasonal,
     'decoration': decoration.name,
     'pet': pet,
+    'icon': icon.name,
   });
 
   AppLook copyWith({
@@ -109,6 +119,7 @@ class AppLook {
     bool? seasonal,
     DecorationKind? decoration,
     bool? pet,
+    LauncherIcon? icon,
   }) => AppLook(
     shape: shape ?? this.shape,
     background: background ?? this.background,
@@ -117,6 +128,7 @@ class AppLook {
     seasonal: seasonal ?? this.seasonal,
     decoration: decoration ?? this.decoration,
     pet: pet ?? this.pet,
+    icon: icon ?? this.icon,
   );
 
   @override
@@ -128,7 +140,8 @@ class AppLook {
       other.tint == tint &&
       other.seasonal == seasonal &&
       other.decoration == decoration &&
-      other.pet == pet;
+      other.pet == pet &&
+      other.icon == icon;
 
   @override
   int get hashCode => Object.hash(
@@ -139,5 +152,6 @@ class AppLook {
     seasonal,
     decoration,
     pet,
+    icon,
   );
 }

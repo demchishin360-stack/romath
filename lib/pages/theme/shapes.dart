@@ -70,7 +70,9 @@ class ShapeGeometry {
 
   /// The outline scaled by [scale] and moved to [center].
   Path path({double scale = 1, Offset center = Offset.zero}) =>
-      Path()..addPolygon([for (final p in _outline) p * scale + center], true);
+      Path()..addPolygon([for (final p in outline(scale)) p + center], true);
+
+  List<Offset> outline(double scale) => [for (final p in _outline) p * scale];
 
   /// Where a ray at [degrees] from the top meets the outline.
   Offset edge(double degrees, double outward) {

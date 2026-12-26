@@ -15,7 +15,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import net.yuandev.onexray.MainActivity
+import net.yuandev.onexray.AppActivity
 import net.yuandev.onexray.R
 import net.yuandev.onexray.reminder.ReminderJob
 import java.net.HttpURLConnection
@@ -142,7 +142,7 @@ class UpdateCheckJob : JobService() {
             val open = PendingIntent.getActivity(
                 context,
                 NOTIFICATION_ID,
-                Intent(context, MainActivity::class.java)
+                Intent(context, AppActivity::class.java)
                     .setAction("romath.action.OPEN_UPDATE")
                     .putExtra(EXTRA_OPEN_UPDATE, true)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

@@ -1,0 +1,9 @@
+<resources>
+    <!-- The classic look, before the app has drawn another one. -->
+    <color name="widget_back">#000000</color>
+    <color name="widget_ink">#F4F4F4</color>
+    <color name="widget_dim">#BDBDBD</color>
+    <color name="widget_off">#4A4A4A</color>
+    <color name="widget_dot">#2C2C2C</color>
+    <color name="widget_alarm">#FF2D2D</color>
+</resources>

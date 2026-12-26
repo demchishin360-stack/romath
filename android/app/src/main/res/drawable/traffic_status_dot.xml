@@ -2,17 +2,21 @@
 <level-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:maxLevel="0">
         <shape android:shape="oval">
-            <solid android:color="@color/traffic_status_idle" />
+            <size android:width="9dp" android:height="9dp" />
+            <solid android:color="@color/widget_off" />
         </shape>
     </item>
     <item android:maxLevel="1">
         <shape android:shape="oval">
-            <solid android:color="@color/traffic_primary" />
+            <size android:width="9dp" android:height="9dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="2dp" android:color="@color/widget_ink" />
         </shape>
     </item>
     <item android:maxLevel="2">
         <shape android:shape="oval">
-            <solid android:color="@color/traffic_status_connected" />
+            <size android:width="9dp" android:height="9dp" />
+            <solid android:color="@color/widget_ink" />
         </shape>
     </item>
 </level-list>

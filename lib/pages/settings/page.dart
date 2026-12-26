@@ -19,6 +19,7 @@ import 'package:onexray/service/shared/event_bus/service.dart';
 import 'package:onexray/service/shared/event_bus/state.dart';
 import 'package:onexray/service/shared/failure.dart';
 import 'package:onexray/service/settings/backup/service.dart';
+import 'package:onexray/service/settings/traffic_widget.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -154,17 +155,30 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                     if (AppPlatform.isAndroid)
-                      SettingRow(
-                        title: l10n.trafficWidgetAdd,
-                        leading: const Icon(LucideIcons.panelsTopLeft),
-                        trailing: state.addingWidget
-                            ? const ButtonProgressIndicator(size: 20)
-                            : null,
-                        showChevron: true,
-                        onTap: state.addingWidget
-                            ? null
-                            : () => controller.addTrafficWidget(context),
-                      ),
+                      for (final (size, title, hint, icon) in [
+                        (
+                          HomeWidgetSize.big,
+                          l10n.widgetBig,
+                          l10n.widgetBigHint,
+                          LucideIcons.panelsTopLeft,
+                        ),
+                        (
+                          HomeWidgetSize.small,
+                          l10n.widgetSmall,
+                          l10n.widgetSmallHint,
+                          LucideIcons.power,
+                        ),
+                      ])
+                        SettingRow(
+                          key: ValueKey('widget-${size.name}'),
+                          title: title,
+                          subtitle: hint,
+                          leading: Icon(icon),
+                          showChevron: true,
+                          onTap: state.addingWidget
+                              ? null
+                              : () => controller.addHomeWidget(context, size),
+                        ),
                   ],
                 );
                 final data = SettingSection(

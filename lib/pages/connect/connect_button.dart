@@ -276,6 +276,34 @@ class _ConnectMarkState extends State<ConnectMark>
   }
 }
 
+/// The still picture of [ConnectMark].
+void paintConnectMark(
+  Canvas canvas,
+  Size size,
+  AppStyle style,
+  Brightness brightness, {
+  required bool connected,
+  required bool busy,
+}) {
+  final palette = AppPalette.of(style, brightness);
+  _MarkPainter(
+    spin: const AlwaysStoppedAnimation(.35),
+    fill: AlwaysStoppedAnimation(connected ? 1 : 0),
+    busy: busy,
+    trouble: false,
+    still: true,
+    style: style,
+    off: palette.borderStrong,
+    on: palette.primary,
+    alarm: style.material ? oklch(.64, .2, 25) : palette.restarting,
+    disc: !style.material
+        ? null
+        : connected
+        ? palette.primarySolid
+        : palette.selectedSurface,
+  ).paint(canvas, size);
+}
+
 class _MarkPainter extends CustomPainter {
   _MarkPainter({
     required this.spin,

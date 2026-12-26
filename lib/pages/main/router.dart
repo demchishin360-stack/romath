@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:onexray/core/tools/platform.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/main/url.dart';
 import 'package:onexray/pages/main/desktop_window.dart';
+import 'package:onexray/pages/settings/appearance/home_art.dart';
 import 'package:onexray/pages/theme/style.dart';
 import 'package:onexray/pages/theme/theme.dart';
 import 'package:onexray/pages/theme/layout.dart';
@@ -20,7 +24,10 @@ class GoRouteApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => AppEventBus(),
-      child: BlocBuilder<AppEventBus, AppEventBusState>(
+      child: BlocConsumer<AppEventBus, AppEventBusState>(
+        listenWhen: (previous, next) =>
+            AppPlatform.isAndroid && HomeArt.changes(previous, next),
+        listener: (_, state) => unawaited(HomeArt.instance.sync(state)),
         builder: (context, state) => AppStyleScope(
           style: AppStyle.of(state),
           onResume: context.read<AppEventBus>().refreshDeviceAccent,

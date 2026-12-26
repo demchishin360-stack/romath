@@ -15,7 +15,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import net.yuandev.onexray.MainActivity
+import net.yuandev.onexray.AppActivity
 import net.yuandev.onexray.R
 import java.io.File
 import java.time.LocalDate
@@ -115,7 +115,7 @@ class ReminderJob : JobService() {
             val open = PendingIntent.getActivity(
                 context,
                 id,
-                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                Intent(context, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             manager.notify(

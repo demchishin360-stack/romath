@@ -66,6 +66,24 @@ class _LookBackdropState extends State<LookBackdrop>
   }
 }
 
+/// The still picture of [LookBackdrop].
+void paintLookBackdrop(
+  Canvas canvas,
+  Size size,
+  AppStyle style,
+  Brightness brightness,
+) {
+  final palette = AppPalette.of(style, brightness);
+  _BackdropPainter(
+    seconds: const AlwaysStoppedAnimation(0),
+    kind: style.background,
+    material: style.material,
+    background: palette.background,
+    dot: palette.border,
+    tone: palette.primary,
+  ).paint(canvas, size);
+}
+
 /// A routed page whose Scaffold and app bar let the grid show through.
 class DotPage extends StatelessWidget {
   const DotPage({super.key, required this.child});

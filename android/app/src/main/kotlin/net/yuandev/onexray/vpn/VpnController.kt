@@ -18,7 +18,7 @@ import android.service.quicksettings.TileService
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.elvishew.xlog.XLog
-import net.yuandev.onexray.MainActivity
+import net.yuandev.onexray.AppActivity
 import net.yuandev.onexray.R
 import net.yuandev.onexray.pigeon.PlatformPermissionKind
 import net.yuandev.onexray.pigeon.PlatformPermissionResult
@@ -92,7 +92,8 @@ object VpnController {
             XLog.w("VpnController: unable to read start shortcut; opening App")
             null
         }
-        return (shortcutIntent ?: Intent(context, MainActivity::class.java)).apply {
+        // The shortcut may still name a launcher entry the user has replaced.
+        return (shortcutIntent ?: Intent()).setClass(context, AppActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
     }
@@ -190,7 +191,7 @@ object VpnController {
                 channel, context.getString(R.string.quick_settings_tile_label), NotificationManager.IMPORTANCE_DEFAULT,
             ))
             val openApp = PendingIntent.getActivity(
-                context, 3, Intent(context, MainActivity::class.java).apply {
+                context, 3, Intent(context, AppActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )

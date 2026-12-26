@@ -4,16 +4,11 @@ import android.app.Application
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Rect
-import android.os.Build
-import android.os.Bundle
-import android.util.SizeF
 import android.util.Xml
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.RemoteViews
 import android.widget.TextView
 import net.yuandev.onexray.R
@@ -28,11 +23,20 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowAppWidgetManager
-import org.robolectric.util.ReflectionHelpers
-import org.robolectric.util.ReflectionHelpers.ClassParameter
 import org.xmlpull.v1.XmlPullParser
 import kotlin.math.ceil
+
+/** Robolectric ignores partial updates; a host applies them to the shown view. */
+@Implements(AppWidgetManager::class)
+class PartialUpdates : ShadowAppWidgetManager() {
+    @Implementation
+    fun partiallyUpdateAppWidget(ids: IntArray, views: RemoteViews) {
+        for (id in ids) views.reapply(RuntimeEnvironment.getApplication(), getViewFor(id))
+    }
+}
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29, 30, 34], application = Application::class, qualifiers = "notnight-mdpi")
@@ -85,7 +89,7 @@ class TrafficWidgetLayoutTest {
         )
         val context = RuntimeEnvironment.getApplication()
         val manager = shadowOf(AppWidgetManager.getInstance(context))
-        val id = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.traffic_widget)
+        val id = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.widget_big_dot)
         for (case in cases) {
             RuntimeEnvironment.setQualifiers("${case.locale}-notnight-mdpi")
             val configuration = Configuration(context.resources.configuration).apply {
@@ -93,19 +97,13 @@ class TrafficWidgetLayoutTest {
             }
             @Suppress("DEPRECATION")
             context.resources.updateConfiguration(configuration, context.resources.displayMetrics)
-            val (width, height) = case.dimensions
-            AppWidgetManager.getInstance(context).updateAppWidgetOptions(
-                id, widgetSizes(width, height, width, height),
-            )
             val sample = if (case.status == VpnStatus.CONNECTED)
                 TrafficSample(104_752_742_400L, 104_752_742_400L, case.speed, case.speed) else null
+            // A new state redraws everything, as the locale broadcast does.
+            TrafficWidgetProvider.publish(context, VpnStatus.DISCONNECTED)
             TrafficWidgetProvider.publish(context, case.status, sample)
-            val view = applyCachedViews(context, manager, id, case.dimensions)
-            view.measure(
-                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
-            )
-            view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+            val view = manager.getViewFor(id)
+            layOut(view, case.dimensions)
             assertContentFits(view, case.status, case.toString())
         }
     }
@@ -118,62 +116,71 @@ class TrafficWidgetLayoutTest {
         val speed: Long = 1_048_471_142L,
     )
 
-    @Test fun cachedLayoutsFollowRotationAndResizeIndependently() {
+    @Config(shadows = [PartialUpdates::class])
+    @Test fun everySecondOnlyTheNumbersAreSent() {
         val context = RuntimeEnvironment.getApplication()
-        val appWidgetManager = AppWidgetManager.getInstance(context)
-        val manager = shadowOf(appWidgetManager)
-        val id = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.traffic_widget_compact)
-        val otherId = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.traffic_widget_compact)
-        appWidgetManager.updateAppWidgetOptions(id, widgetSizes(300, 116, 554, 220))
-        appWidgetManager.updateAppWidgetOptions(otherId, widgetSizes(260, 116, 260, 116))
+        val manager = shadowOf(AppWidgetManager.getInstance(context))
+        val id = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.widget_big_dot)
+        TrafficWidgetProvider.publish(context, VpnStatus.DISCONNECTED)
         TrafficWidgetProvider.publish(context, VpnStatus.CONNECTED, TrafficSample(1024, 2048, 64, 128))
-        for ((orientation, size, compact) in listOf(
-            Triple("port", 300 to 220, false), Triple("land", 554 to 116, true),
-            Triple("port", 300 to 220, false),
+        TrafficWidgetProvider.publish(context, VpnStatus.CONNECTED, TrafficSample(1024, 4096, 64, 2048))
+        val view = manager.getViewFor(id)
+        assertEquals("${TrafficSample.formatBytes(2048)}/s",
+            view.findViewById<TextView>(R.id.traffic_download_speed).text.toString())
+        assertEquals(context.getString(R.string.quick_settings_tile_status_connected),
+            view.findViewById<TextView>(R.id.traffic_status).text.toString())
+        assertEquals(context.getString(R.string.traffic_stop_vpn),
+            view.findViewById<View>(R.id.traffic_action).contentDescription)
+    }
+
+    @Test fun smallWidgetShowsTheButtonAndTheTime() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = shadowOf(AppWidgetManager.getInstance(context))
+        val id = manager.createWidget(SmallWidgetProvider::class.java, R.layout.widget_small_dot)
+        for ((status, caption) in listOf(
+            VpnStatus.DISCONNECTED to R.string.widget_small_off,
+            VpnStatus.CONNECTING to R.string.widget_small_wait,
+            VpnStatus.CONNECTED to null,
         )) {
-            RuntimeEnvironment.setQualifiers("en-rUS-$orientation-notnight-mdpi")
-            val view = applyCachedViews(context, manager, id, size)
-            assertEquals(if (compact) View.GONE else View.VISIBLE,
-                view.findViewById<View>(R.id.traffic_download_label).visibility)
-            assertEquals(context.getString(R.string.traffic_stop_vpn),
-                view.findViewById<View>(R.id.traffic_action).contentDescription)
+            TrafficWidgetProvider.publish(context, status)
+            val view = manager.getViewFor(id)
+            layOut(view, 110 to 110)
+            val time = view.findViewById<View>(R.id.widget_time)
+            val text = view.findViewById<TextView>(R.id.widget_caption)
+            assertEquals(if (caption == null) View.VISIBLE else View.GONE, time.visibility)
+            assertEquals(if (caption == null) View.GONE else View.VISIBLE, text.visibility)
+            caption?.let { assertEquals(context.getString(it), text.text.toString()) }
+            val action = view.findViewById<View>(R.id.traffic_action)
+            assertTrue("${action.width}x${action.height}", action.width >= 48 && action.height >= 48)
+            assertEquals(status != VpnStatus.CONNECTING, action.isEnabled)
         }
-        // No new sample: the size callback must render the current content.
-        appWidgetManager.updateAppWidgetOptions(id, widgetSizes(260, 116, 260, 116))
-        var view = applyCachedViews(context, manager, id, 260 to 116)
-        assertEquals(View.GONE, view.findViewById<View>(R.id.traffic_download_label).visibility)
-        assertTrue(view.findViewById<TextView>(R.id.traffic_download_session).text.contains("2 KB"))
-        appWidgetManager.updateAppWidgetOptions(id, widgetSizes(300, 220, 300, 220))
-        view = applyCachedViews(context, manager, id, 300 to 220)
-        assertEquals(View.VISIBLE, view.findViewById<View>(R.id.traffic_download_label).visibility)
-        val other = applyCachedViews(context, manager, otherId, 260 to 116)
-        assertEquals(View.GONE, other.findViewById<View>(R.id.traffic_download_label).visibility)
+    }
+
+    private fun layOut(view: View, size: Pair<Int, Int>) {
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(size.first, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(size.second, View.MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
     }
 
     private fun assertContentFits(view: View, status: VpnStatus, scenario: String) {
         val context = view.context
         val action = view.findViewById<View>(R.id.traffic_action)
-        assertEquals(48, action.width)
-        assertEquals(48, action.height)
+        assertTrue("$scenario ${action.width}x${action.height}", action.width >= 48 && action.height >= 48)
         assertTrue(action.contentDescription.isNotEmpty())
         val busy = status == VpnStatus.CONNECTING || status == VpnStatus.DISCONNECTING
         assertEquals(!busy, action.isEnabled)
-        assertEquals(if (busy) View.VISIBLE else View.GONE,
-            view.findViewById<View>(R.id.traffic_action_progress).visibility)
         assertTrue(view.findViewById<View>(R.id.traffic_download_speed).contentDescription
             .startsWith(context.getString(R.string.traffic_download)))
         assertTrue(view.findViewById<View>(R.id.traffic_upload_speed).contentDescription
             .startsWith(context.getString(R.string.traffic_upload)))
         for (textId in listOf(
             R.id.traffic_title, R.id.traffic_status,
-            R.id.traffic_download_label, R.id.traffic_download_speed, R.id.traffic_download_session,
-            R.id.traffic_upload_label, R.id.traffic_upload_speed, R.id.traffic_upload_session,
+            R.id.traffic_download_label, R.id.traffic_download_speed,
+            R.id.traffic_upload_label, R.id.traffic_upload_speed,
         )) {
             val text = view.findViewById<TextView>(textId)
-            if (text.visibility == View.GONE) {
-                assertTrue(textId == R.id.traffic_download_label || textId == R.id.traffic_upload_label)
-                continue
-            }
             val message = "$scenario $status ${context.resources.getResourceEntryName(textId)}"
             val required = text.layout.height + text.compoundPaddingTop + text.compoundPaddingBottom
             assertTrue("$message height=${text.height}, required=$required", text.height >= required)
@@ -185,36 +192,11 @@ class TrafficWidgetLayoutTest {
             }
             assertEquals("$message must show all text", text.text.length,
                 text.layout.getLineEnd(text.lineCount - 1))
-            val container = view.findViewById<ViewGroup>(
-                if (textId == R.id.traffic_title || textId == R.id.traffic_status)
-                    R.id.traffic_header else R.id.traffic_data,
-            )
+            val container = view.findViewById<ViewGroup>(R.id.traffic_data)
             val bounds = Rect(0, 0, text.width, text.height)
             container.offsetDescendantRectToMyCoords(text, bounds)
             assertTrue("$message exceeds its section: $bounds",
                 Rect(0, 0, container.width, container.height).contains(bounds))
         }
-    }
-
-    private fun widgetSizes(minWidth: Int, minHeight: Int, maxWidth: Int, maxHeight: Int) = Bundle().apply {
-        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, minWidth)
-        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, minHeight)
-        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, maxWidth)
-        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, maxHeight)
-    }
-
-    private fun applyCachedViews(context: Context, manager: ShadowAppWidgetManager, id: Int, size: Pair<Int, Int>): View {
-        // The Robolectric manager's getViewFor() has no host size and always
-        // selects the smallest API 31+ variant. Exercise Android's real size
-        // selector on the published RemoteViews, just as AppWidgetHostView does.
-        val widgets = ReflectionHelpers.getField<Map<Int, Any>>(manager, "widgetInfos")
-        val views = ReflectionHelpers.getField<RemoteViews>(widgets.getValue(id), "lastRemoteViews")
-        val selected = if (Build.VERSION.SDK_INT >= 31) {
-            ReflectionHelpers.callInstanceMethod<RemoteViews>(views, "getRemoteViewsToApply",
-                ClassParameter.from(Context::class.java, context),
-                ClassParameter.from(SizeF::class.java, SizeF(size.first.toFloat(), size.second.toFloat())),
-            )
-        } else views
-        return selected.apply(context, FrameLayout(context))
     }
 }

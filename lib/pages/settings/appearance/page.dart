@@ -45,6 +45,8 @@ class AppearancePage extends StatelessWidget {
                   LookPreview(decoration: shown),
                   LookPresets(state: state, apply: apply),
                   DecorationSection(state: state, shown: shown, apply: apply),
+                  if (AppPlatform.isAndroid)
+                    LauncherIconSection(state: state, apply: apply),
                   SettingSection(
                     title: l.petTitle,
                     icon: LucideIcons.heart,

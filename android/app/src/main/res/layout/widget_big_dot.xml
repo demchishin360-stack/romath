@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/traffic_widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_shape"
+    android:clipToOutline="true">
+
+    <ImageView
+        android:id="@+id/widget_back"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_back" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp">
+
+        <LinearLayout
+            android:id="@+id/traffic_data"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1.9"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/traffic_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
+                android:fontFamily="@font/romath_dot"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/quick_settings_tile_label"
+                android:textAlignment="viewStart"
+                android:textColor="@color/widget_ink"
+                android:textSize="20sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical">
+                <ImageView
+                    android:id="@+id/traffic_status_dot"
+                    android:layout_width="9dp"
+                    android:layout_height="9dp"
+                    android:layout_marginEnd="7dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/traffic_status_dot" />
+                <TextView
+                    android:id="@+id/traffic_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autoSizeMaxTextSize="14sp"
+                    android:autoSizeMinTextSize="7sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:autoSizeTextType="uniform"
+                    android:fontFamily="@font/romath_dot"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/traffic_widget_disconnected"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/widget_ink"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="0dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/traffic_download_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autoSizeMaxTextSize="12sp"
+                        android:autoSizeMinTextSize="7sp"
+                        android:autoSizeStepGranularity="0.5sp"
+                        android:autoSizeTextType="uniform"
+                        android:fontFamily="@font/romath_dot"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/traffic_download"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/widget_dim"
+                        android:textSize="12sp" />
+                    <TextView
+                        android:id="@+id/traffic_download_speed"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autoSizeMaxTextSize="17sp"
+                        android:autoSizeMinTextSize="7sp"
+                        android:autoSizeStepGranularity="0.5sp"
+                        android:autoSizeTextType="uniform"
+                        android:fontFamily="@font/romath_dot"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="—"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/widget_ink"
+                        android:textSize="17sp"
+                        android:layout_marginTop="3dp"
+                        android:textDirection="ltr" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/traffic_upload_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autoSizeMaxTextSize="12sp"
+                        android:autoSizeMinTextSize="7sp"
+                        android:autoSizeStepGranularity="0.5sp"
+                        android:autoSizeTextType="uniform"
+                        android:fontFamily="@font/romath_dot"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/traffic_upload"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/widget_dim"
+                        android:textSize="12sp" />
+                    <TextView
+                        android:id="@+id/traffic_upload_speed"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autoSizeMaxTextSize="17sp"
+                        android:autoSizeMinTextSize="7sp"
+                        android:autoSizeStepGranularity="0.5sp"
+                        android:autoSizeTextType="uniform"
+                        android:fontFamily="@font/romath_dot"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="—"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/widget_ink"
+                        android:textSize="17sp"
+                        android:layout_marginTop="3dp"
+                        android:textDirection="ltr" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/traffic_action"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:contentDescription="@string/traffic_start_vpn"
+            android:focusable="true">
+            <ImageView
+                android:id="@+id/widget_ring"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_ring_off" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

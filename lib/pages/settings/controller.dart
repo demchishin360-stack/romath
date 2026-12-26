@@ -84,11 +84,11 @@ class SettingsController extends PageCubit<SettingsPageState> {
 
   bool get showAppIcon => AppPlatform.isIOS || AppPlatform.isMacOS;
 
-  Future<void> addTrafficWidget(BuildContext context) async {
+  Future<void> addHomeWidget(BuildContext context, HomeWidgetSize size) async {
     if (state.addingWidget) return;
     emit(state.copyWith(addingWidget: true));
     try {
-      final requested = await TrafficWidgetService().requestPin();
+      final requested = await TrafficWidgetService().requestPin(size);
       if (!requested && context.mounted) {
         ContextAlert.showToast(
           context,

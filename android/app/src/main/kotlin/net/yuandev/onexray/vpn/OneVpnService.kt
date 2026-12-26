@@ -33,7 +33,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import libXray.DialerController
 import libXray.LibXray
-import net.yuandev.onexray.MainActivity
+import net.yuandev.onexray.AppActivity
 import net.yuandev.onexray.R
 import net.yuandev.onexray.automation.AutomationStore
 import net.yuandev.onexray.widget.TrafficWidgetProvider
@@ -370,7 +370,7 @@ class OneVpnService : VpnService() {
         val openPendingIntent = PendingIntent.getActivity(
             this,
             NOTIFICATION_OPEN_REQUEST_CODE,
-            Intent(this, MainActivity::class.java).apply {
+            Intent(this, AppActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

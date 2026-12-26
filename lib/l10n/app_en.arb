@@ -178,8 +178,14 @@
   "@subscriptionPackageUpdatedAt": {
     "placeholders": {"time": {"type": "String"}}
   },
-  "trafficWidgetAdd": "Add traffic widget",
-  "trafficWidgetManualHint": "Add the Romath traffic widget from your launcher's widget picker.",
+  "widgetBig": "Add the big widget",
+  "widgetBigHint": "Speed and the button",
+  "widgetSmall": "Add the small widget",
+  "widgetSmallHint": "The button and the time connected",
+  "iconTitle": "App icon",
+  "iconFollowLook": "Match the look",
+  "iconHint": "Changes when you leave Romath. On some phones the icon then has to be put back on the home screen.",
+  "trafficWidgetManualHint": "Add the Romath widget from your launcher's widget picker.",
   "backupAutomatic": "Automatic backup",
   "backupInterval": "Backup interval",
   "backupIntervalHint": "Applies only to automatic backups, independently of data updates.",
