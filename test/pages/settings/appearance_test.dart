@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/core/constants/preferences.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
+import 'package:onexray/pages/settings/appearance/looks.dart';
 import 'package:onexray/pages/settings/appearance/page.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
@@ -11,6 +12,7 @@ import 'package:onexray/pages/theme/style.dart';
 import 'package:onexray/pages/theme/theme.dart';
 import 'package:onexray/service/settings/language/locale.dart';
 import 'package:onexray/service/shared/event_bus/enum.dart';
+import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:onexray/service/shared/event_bus/service.dart';
 import 'package:onexray/service/shared/event_bus/state.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -39,8 +41,11 @@ void main() {
                 localizationsDelegates: AppLocalePolicy.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
                 builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(scale)),
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(scale),
+                    // The animation samples never come to rest.
+                    disableAnimations: true,
+                  ),
                   child: ShadTheme(
                     data: AppTheme.shad(Brightness.light, mobile: true),
                     child: ShadToaster(child: child!),
@@ -54,7 +59,7 @@ void main() {
       );
 
   testWidgets('choices apply at once and survive a restart', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 1400));
+    await tester.binding.setSurfaceSize(const Size(390, 4200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final bus = AppEventBus();
     addTearDown(bus.close);
@@ -75,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(AppStyle.current.seed, Color(AccentCode.violet.seed));
 
-    await tester.tap(find.text(l.appearanceNewYear));
+    await tester.tap(find.text(l.decorationsShow));
     await tester.pumpAndSettle();
 
     final preferences = PreferencesKey();
@@ -90,7 +95,7 @@ void main() {
   testWidgets('the system accent is offered when the device has one', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 1400));
+    await tester.binding.setSurfaceSize(const Size(390, 4200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final bus = AppEventBus();
     addTearDown(bus.close);
@@ -127,6 +132,91 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$design $locale');
         await tester.pumpWidget(const SizedBox());
         await bus.close();
+      }
+    }
+  });
+
+  testWidgets('looks, shapes, colors, decorations and the pet are saved', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 4600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final bus = AppEventBus();
+    addTearDown(bus.close);
+    await tester.pumpWidget(app(bus));
+    await tester.pumpAndSettle();
+    final l = AppLocalizations.of(tester.element(find.byType(AppearancePage)))!;
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('look-neon');
+    expect(LookPreset.neon.matches(bus.state), isTrue);
+    expect(AppStyle.current.tint, AccentCode.violet);
+    await tap('look-ocean');
+    expect(LookPreset.ocean.matches(bus.state), isTrue);
+    expect(bus.state.accent, AccentCode.teal);
+    await tap('look-classic');
+    expect(LookPreset.classic.matches(bus.state), isTrue);
+
+    await tap('tint-green');
+    await tap('shape-star');
+    await tap('background-glow');
+    await tap('animation-sparks');
+    // Choosing a decoration stops following the calendar.
+    await tap('decoration-party');
+    await tester.tap(find.text(l.petCat));
+    await tester.pumpAndSettle();
+    const chosen = AppLook(
+      tint: AccentCode.green,
+      shape: ButtonShape.star,
+      background: LookBackground.glow,
+      animation: ConnectAnimation.sparks,
+      decoration: DecorationKind.party,
+      seasonal: false,
+      pet: false,
+    );
+    expect(bus.state.look, chosen);
+    expect(AppLook.decode(await PreferencesKey().readLook()), chosen);
+
+    final before = bus.state;
+    await tap('look-shuffle');
+    expect(
+      bus.state.look != before.look || bus.state.design != before.design,
+      isTrue,
+    );
+    // A random look never touches decorations or the pet.
+    expect(bus.state.look.decoration, DecorationKind.party);
+    expect(bus.state.look.pet, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('every dot color stays readable', () {
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05;
+      return x > y ? x / y : y / x;
+    }
+
+    for (final tint in AccentCode.values) {
+      for (final brightness in Brightness.values) {
+        final palette = AppPalette.of(AppStyle(tint: tint), brightness);
+        final reason = '$tint $brightness';
+        expect(
+          contrast(palette.primarySolid, palette.primaryForeground),
+          greaterThanOrEqualTo(4.5),
+          reason: reason,
+        );
+        expect(
+          contrast(palette.primary, palette.card),
+          greaterThanOrEqualTo(4.5),
+          reason: reason,
+        );
+        expect(
+          palette.destructive,
+          AppPalette.of(const AppStyle(), brightness).destructive,
+        );
       }
     }
   });

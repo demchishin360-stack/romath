@@ -325,8 +325,11 @@ void main() {
               localizationsDelegates: AppLocalePolicy.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(scale)),
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(scale),
+                  // The animation samples never come to rest.
+                  disableAnimations: true,
+                ),
                 child: ShadTheme(
                   data: AppTheme.shad(Brightness.light, mobile: true),
                   child: ShadToaster(child: child!),
@@ -340,6 +343,12 @@ void main() {
           final l = AppLocalizations.of(
             tester.element(find.byType(AppearancePage)),
           )!;
+          await tester.scrollUntilVisible(
+            find.text(l.prototypeDark),
+            300,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
           final system = find.text(l.prototypeSystem);
           final light = find.text(l.prototypeLight);
           final dark = find.text(l.prototypeDark);

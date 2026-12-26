@@ -10,7 +10,10 @@ import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/layout.dart';
 import 'package:onexray/pages/shared/widgets/responsive_content.dart';
 import 'package:onexray/pages/shared/widgets/page_empty_state.dart';
+import 'package:onexray/pages/connect/decorations.dart';
+import 'package:onexray/pages/connect/dot_cat.dart';
 import 'package:onexray/pages/connect/dot_widgets.dart';
+import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:onexray/pages/connect/home_cards.dart';
 import 'package:onexray/pages/connect/new_year.dart';
 import 'package:onexray/pages/connect/runtime_observatory.dart';
@@ -56,11 +59,17 @@ class ConnectView extends StatelessWidget {
     this.measuringLatency = false,
     this.onMeasureLatency,
     required this.onMethod,
-    this.festive = false,
+    this.decoration,
+    this.pet = false,
+    this.onPet,
   });
 
-  /// Shows the New Year garland, hat and sparks.
-  final bool festive;
+  /// Item on the button, lights or flags above it, sparks on success.
+  final DecorationKind? decoration;
+
+  /// Shows the dot cat above the next card.
+  final bool pet;
+  final VoidCallback? onPet;
   final ConnectionView view;
   final Widget Function(bool desktop)? trafficBuilder;
   final bool hasServers;
@@ -334,7 +343,22 @@ class ConnectView extends StatelessWidget {
                       ),
                     ),
                   ),
-                const SizedBox(height: 16),
+                if (pet)
+                  Align(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: 12,
+                        end: 22,
+                      ),
+                      child: DotCat(
+                        awake: view.phase != ConnectionPhase.disconnected,
+                        onPet: onPet,
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(height: 16),
                 // Without a server list the plan itself holds the target choice.
                 if (homeServers.isEmpty) ...[
                   plan,
@@ -349,7 +373,14 @@ class ConnectView extends StatelessWidget {
             ),
           ),
           // Hangs over the page padding and the edge of the first card.
-          if (festive)
+          if (decoration == DecorationKind.party)
+            Positioned(
+              top: -16,
+              left: -gutter,
+              right: -gutter,
+              child: const PartyFlags(),
+            ),
+          if (decoration == DecorationKind.newYear)
             Positioned(
               top: -16,
               left: -gutter,
@@ -497,7 +528,7 @@ class ConnectView extends StatelessWidget {
       style: AppTypography.badge.copyWith(color: palette.mutedForeground),
     );
     HomeConnectButton button(Color surface) => HomeConnectButton(
-      festive: festive,
+      decoration: decoration,
       surface: surface,
       label: action,
       connected: connected,

@@ -409,11 +409,8 @@ void main() {
 }
 
 class _Importer extends RoutingLinkImporter {
-  _Importer(
-    AppDatabase db,
-    ConnectionCoordinator coordinator,
-    this.store,
-  ) : super(database: db, coordinator: coordinator);
+  _Importer(AppDatabase db, ConnectionCoordinator coordinator, this.store)
+    : super(database: db, coordinator: coordinator);
 
   final Future<int> Function() store;
 

@@ -346,6 +346,8 @@ void main() {
             )
             .first,
       );
+      await tester.ensureVisible(firstAction);
+      await tester.pump();
       // Two taps before the next rebuild exercise the original start callback twice.
       await tester.runAsync(() async {
         await tester.tap(firstAction);
@@ -382,6 +384,8 @@ void main() {
             )
             .first,
       );
+      await tester.ensureVisible(secondAction);
+      await tester.pump();
       await tester.runAsync(() async {
         await tester.tap(secondAction);
         if (!controller.testingGroup('subscription:$secondSourceId')) {

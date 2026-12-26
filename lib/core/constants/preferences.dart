@@ -201,6 +201,12 @@ class PreferencesKey {
   Future<void> saveDecorations(bool value) =>
       _prefs.setBool(_decorations, value);
 
+  static const _look = "${_namespace}look";
+
+  Future<String?> readLook() => _prefs.getString(_look);
+
+  Future<void> saveLook(String value) => _prefs.setString(_look, value);
+
   static const _languageCode = "${_namespace}languageCode";
 
   Future<String?> readLanguageCode() async {

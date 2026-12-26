@@ -326,7 +326,7 @@ void main() {
     final mobileLabel = tester.widget<Text>(
       find.descendant(of: connectDestination, matching: find.byType(Text)),
     );
-    expect(mobileLabel.style!.fontSize, 11);
+    expect(mobileLabel.style!.fontSize, 12);
     expect(mobileLabel.style!.color, palette.primaryForeground);
     expect(
       mobileLabel.style!.fontWeight,

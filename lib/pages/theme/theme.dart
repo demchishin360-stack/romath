@@ -6,6 +6,7 @@ import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/layout.dart';
 import 'package:onexray/pages/theme/motion.dart';
 import 'package:onexray/pages/theme/style.dart';
+import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 abstract final class AppTheme {
@@ -605,7 +606,11 @@ abstract final class AppTheme {
         shape: roundedRectangle,
       ),
       cardTheme: CardThemeData(
-        color: palette.card,
+        // A living background stays faintly visible through the cards.
+        color: switch (AppStyle.current.background) {
+          LookBackground.dots || LookBackground.plain => palette.card,
+          _ => palette.card.withValues(alpha: .86),
+        },
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.black.withValues(alpha: 0.07),
         elevation: 0,

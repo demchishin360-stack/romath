@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:onexray/pages/theme/layout.dart';
 import 'package:onexray/service/shared/event_bus/enum.dart';
+import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:onexray/service/shared/event_bus/state.dart';
 
 /// The interface design in use. Palettes, typography and shapes read [current];
@@ -10,6 +11,10 @@ class AppStyle {
   const AppStyle({
     this.design = AppDesign.matrix,
     this.seed = const Color(0xFF3B6FD4),
+    this.tint,
+    this.shape = ButtonShape.circle,
+    this.background = LookBackground.dots,
+    this.animation = ConnectAnimation.run,
   });
 
   factory AppStyle.of(AppEventBusState state) => AppStyle(
@@ -19,6 +24,10 @@ class AppStyle {
           ? state.deviceAccent ?? AccentCode.blue.seed
           : state.accent.seed,
     ),
+    tint: state.look.tint,
+    shape: state.look.shape,
+    background: state.look.background,
+    animation: state.look.animation,
   );
 
   static AppStyle current = const AppStyle();
@@ -28,16 +37,29 @@ class AppStyle {
   /// Generates the Material You palette; the matrix design ignores it.
   final Color seed;
 
+  /// Colors the matrix dots; Material You ignores it.
+  final AccentCode? tint;
+  final ButtonShape shape;
+  final LookBackground background;
+  final ConnectAnimation animation;
+
   bool get material => design == AppDesign.materialYou;
 
   double get cardRadius => material ? 24 : AppRadii.card;
 
   @override
   bool operator ==(Object other) =>
-      other is AppStyle && other.design == design && other.seed == seed;
+      other is AppStyle &&
+      other.design == design &&
+      other.seed == seed &&
+      other.tint == tint &&
+      other.shape == shape &&
+      other.background == background &&
+      other.animation == animation;
 
   @override
-  int get hashCode => Object.hash(design, seed);
+  int get hashCode =>
+      Object.hash(design, seed, tint, shape, background, animation);
 }
 
 /// Applies [style] before its descendants build. Text styles are plain getters,

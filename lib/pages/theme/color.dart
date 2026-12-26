@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/core/db/database/constants.dart';
+import 'package:onexray/pages/theme/oklch.dart';
 import 'package:onexray/pages/theme/style.dart';
 import 'package:onexray/service/shared/event_bus/enum.dart';
 
@@ -88,7 +89,7 @@ class AppPalette {
     secondary: Color(0xFFF1F1EF),
     secondaryForeground: Color(0xFF3A3A3A),
     muted: Color(0xFFF1F1EF),
-    mutedForeground: Color(0xFF626262),
+    mutedForeground: Color(0xFF434343),
     mutedStrong: Color(0xFF4A4A4A),
     accent: Color(0xFFE6E6E3),
     accentForeground: Color(0xFF0A0A0A),
@@ -149,7 +150,7 @@ class AppPalette {
     secondary: Color(0xFF1B1B1B),
     secondaryForeground: Color(0xFFE0E0E0),
     muted: Color(0xFF1B1B1B),
-    mutedForeground: Color(0xFF969696),
+    mutedForeground: Color(0xFFBDBDBD),
     mutedStrong: Color(0xFFBDBDBD),
     accent: Color(0xFF262626),
     accentForeground: Color(0xFFF4F4F4),
@@ -195,9 +196,84 @@ class AppPalette {
 
   static AppPalette of(AppStyle style, Brightness brightness) =>
       switch (style.design) {
-        AppDesign.matrix => brightness == Brightness.light ? light : dark,
+        AppDesign.matrix => _matrix(style.tint, brightness),
         AppDesign.materialYou => _material(style.seed, brightness),
       };
+
+  static final _tintCache = <(AccentCode, Brightness), AppPalette>{};
+
+  /// Colors only the lit dots and solid controls; red still means trouble.
+  static AppPalette _matrix(AccentCode? tint, Brightness brightness) {
+    final base = brightness == Brightness.light ? light : dark;
+    if (tint == null) return base;
+    return _tintCache.putIfAbsent((tint, brightness), () {
+      final tone = tint.dots(brightness);
+      final ink = brightness == Brightness.light
+          ? const Color(0xFFFFFFFF)
+          : const Color(0xFF0A0A0A);
+      final hover = Color.alphaBlend(ink.withValues(alpha: .15), tone);
+      return AppPalette(
+        background: base.background,
+        foreground: base.foreground,
+        card: base.card,
+        cardForeground: base.cardForeground,
+        popover: base.popover,
+        popoverForeground: base.popoverForeground,
+        primary: tone,
+        primaryHover: hover,
+        primaryText: tone,
+        primarySolid: tone,
+        primarySolidHover: hover,
+        primaryForeground: ink,
+        surfaceHover: base.surfaceHover,
+        secondary: base.secondary,
+        secondaryForeground: base.secondaryForeground,
+        muted: base.muted,
+        mutedForeground: base.mutedForeground,
+        mutedStrong: base.mutedStrong,
+        accent: base.accent,
+        accentForeground: base.accentForeground,
+        destructive: base.destructive,
+        destructiveSolid: base.destructiveSolid,
+        destructiveSolidHover: base.destructiveSolidHover,
+        destructiveForeground: base.destructiveForeground,
+        border: base.border,
+        borderStrong: base.borderStrong,
+        input: base.input,
+        ring: tone,
+        selection: base.selection,
+        switchUnchecked: base.switchUnchecked,
+        scannerBackground: base.scannerBackground,
+        overlay: base.overlay,
+        header: base.header,
+        brand: tone,
+        sidebar: base.sidebar,
+        sidebarForeground: base.sidebarForeground,
+        sidebarPrimary: tone,
+        sidebarPrimaryForeground: ink,
+        sidebarAccent: base.sidebarAccent,
+        sidebarAccentForeground: base.sidebarAccentForeground,
+        sidebarBorder: base.sidebarBorder,
+        sidebarRing: tone,
+        selectedSurface: base.selectedSurface,
+        running: tone,
+        runningText: tone,
+        runningBadge: tone,
+        runningBadgeForeground: ink,
+        runningForeground: ink,
+        runningSurface: base.runningSurface,
+        restarting: base.restarting,
+        restartingText: base.restartingText,
+        warningSurface: base.warningSurface,
+        destructiveSurface: base.destructiveSurface,
+        chart1: tone,
+        chart2: base.chart2,
+        chart3: base.chart3,
+        chart4: base.chart4,
+        chart5: base.chart5,
+      );
+    });
+  }
 
   static final _materialCache = <(Color, Brightness), AppPalette>{};
 

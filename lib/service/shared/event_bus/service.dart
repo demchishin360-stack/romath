@@ -4,6 +4,7 @@ import 'package:onexray/core/system_accent.dart';
 import 'package:onexray/service/settings/app_update/service.dart';
 import 'package:onexray/service/servers/sort.dart';
 import 'package:onexray/service/shared/event_bus/enum.dart';
+import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:onexray/service/shared/event_bus/state.dart';
 import 'package:onexray/service/manager.dart';
 import 'package:onexray/service/shared/ping/batch.dart';
@@ -29,6 +30,7 @@ class AppEventBus extends Cubit<AppEventBusState> {
     final accent = await PreferencesKey().readAccent();
     final systemAccent = await PreferencesKey().readSystemAccent();
     final decorations = await PreferencesKey().readDecorations();
+    final look = AppLook.decode(await PreferencesKey().readLook());
     final deviceAccent = await SystemAccent.read();
     if (!_isActive) {
       return;
@@ -43,6 +45,7 @@ class AppEventBus extends Cubit<AppEventBusState> {
         systemAccent: systemAccent,
         deviceAccent: deviceAccent,
         decorations: decorations,
+        look: look,
       ),
     );
     await AppleWidgetService().setLanguage(state.languageCode.name);
@@ -129,6 +132,34 @@ class AppEventBus extends Cubit<AppEventBusState> {
   Future<void> updateSystemAccent(bool value) async {
     await PreferencesKey().saveSystemAccent(value);
     emit(state.copyWith(systemAccent: value));
+  }
+
+  Future<void> updateLook(AppLook value) async {
+    await PreferencesKey().saveLook(value.encode());
+    emit(state.copyWith(look: value));
+  }
+
+  /// Applies a complete look at once. A null [accent] keeps the current one.
+  Future<void> applyLook(
+    AppDesign design,
+    AppLook look, {
+    AccentCode? accent,
+  }) async {
+    final preferences = PreferencesKey();
+    await preferences.saveDesign(design.name);
+    await preferences.saveLook(look.encode());
+    if (accent != null) {
+      await preferences.saveAccent(accent.name);
+      await preferences.saveSystemAccent(false);
+    }
+    emit(
+      state.copyWith(
+        design: design,
+        look: look,
+        accent: accent,
+        systemAccent: accent == null ? null : false,
+      ),
+    );
   }
 
   Future<void> updateDecorations(bool value) async {

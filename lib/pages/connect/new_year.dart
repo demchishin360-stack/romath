@@ -1,8 +1,6 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/core/tools/new_year.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
@@ -10,27 +8,12 @@ import 'package:onexray/pages/connect/dot_widgets.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/motion.dart';
+import 'package:onexray/pages/theme/shapes.dart';
+import 'package:onexray/pages/theme/slow_clock.dart';
 import 'package:onexray/pages/theme/style.dart';
-import 'package:onexray/service/shared/event_bus/service.dart';
-import 'package:onexray/service/shared/event_bus/state.dart';
+import 'package:onexray/service/shared/event_bus/look.dart';
 
-/// Builds with true in season unless the user turned the decorations off.
-class FestiveBuilder extends StatelessWidget {
-  const FestiveBuilder({super.key, required this.builder});
-
-  final Widget Function(BuildContext context, bool festive) builder;
-
-  @override
-  Widget build(BuildContext context) =>
-      BlocSelector<AppEventBus, AppEventBusState, bool>(
-        bloc: AppEventBus.instance,
-        selector: (state) => state.decorations,
-        builder: (context, enabled) =>
-            builder(context, enabled && NewYear.inSeason(NewYear.now())),
-      );
-}
-
-const _red = Color(0xFFE5252C);
+const festiveRed = Color(0xFFE5252C);
 const _bulbHues = [25.0, 45.0, 140.0, 215.0, 290.0];
 
 Color _bulbColor(AppPalette palette, bool dark, int index) =>
@@ -42,57 +25,8 @@ Color _bulbColor(AppPalette palette, bool dark, int index) =>
         dark ? .68 : .48,
       ).toColor()
     : index.isOdd
-    ? _red
+    ? festiveRed
     : palette.foreground;
-
-/// Seconds that advance in coarse steps while the page is visible, so slow
-/// decorations do not repaint at the display rate.
-mixin _SlowClock<T extends StatefulWidget> on State<T> {
-  final seconds = ValueNotifier<double>(0);
-  Timer? _timer;
-  bool? _material;
-
-  bool get moving => true;
-
-  void _sync() {
-    final material = AppStyle.current.material;
-    final run =
-        moving &&
-        TickerMode.valuesOf(context).enabled &&
-        !AppMotion.reducedOf(context);
-    if (!run || material != _material) {
-      _timer?.cancel();
-      _timer = null;
-    }
-    _material = material;
-    if (!run) return;
-    // Matrix dots move in steps; the smooth design needs more frames.
-    final step = Duration(milliseconds: material ? 40 : 100);
-    _timer ??= Timer.periodic(
-      step,
-      (_) => seconds.value += step.inMilliseconds / 1000,
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(T oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _sync();
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    seconds.dispose();
-    super.dispose();
-  }
-}
 
 enum GarlandState { off, running, on }
 
@@ -109,7 +43,7 @@ class Garland extends StatefulWidget {
   State<Garland> createState() => _GarlandState();
 }
 
-class _GarlandState extends State<Garland> with _SlowClock<Garland> {
+class _GarlandState extends State<Garland> with SlowClock<Garland> {
   @override
   bool get moving => widget.state != GarlandState.off;
 
@@ -249,7 +183,7 @@ class Snowfall extends StatefulWidget {
   State<Snowfall> createState() => _SnowfallState();
 }
 
-class _SnowfallState extends State<Snowfall> with _SlowClock<Snowfall> {
+class _SnowfallState extends State<Snowfall> with SlowClock<Snowfall> {
   @override
   Widget build(BuildContext context) {
     if (AppMotion.reducedOf(context)) return const SizedBox.shrink();
@@ -371,47 +305,33 @@ class _NewYearCountdownState extends State<NewYearCountdown>
   }
 }
 
-/// The hat worn by the connection button, positioned for its 216 px ring.
-class SantaHat extends StatelessWidget {
-  const SantaHat({super.key, required this.surface});
-
-  /// Hides the ring behind the dotted hat.
-  final Color surface;
-
-  static const _rows = [
-    '......rrrr.......', '....rrrrrrrr.....', '...rrrrrrrrrrr...', //
-    '..rrrrrrrr.rrrr..', '..rrrrrrrr...rr..', '.rrrrrrrrrr.wwww.',
-    '.rrrrrrrrrr.wwww.', '.rrrrrrrrrr.wwww.', 'wwwwwwwwwwww.ww..',
-    'wwwwwwwwwwwww....', 'wwwwwwwwwwwww....',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final material = AppStyle.current.material;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final palette = ColorManager.palette(context);
-    final width = material ? 92.0 : 78.0;
-    return Transform.rotate(
-      angle: (material ? 32 : 42) * math.pi / 180,
-      alignment: const FractionalOffset(.42, .78),
-      child: CustomPaint(
-        size: Size(width, width * (material ? 84 / 120 : 11 / 17)),
-        painter: material
-            ? _SmoothHatPainter(
-                outline: dark ? Colors.transparent : palette.borderStrong,
-              )
-            : _DotHatPainter(
-                surface: surface,
-                fur: dark ? palette.foreground : palette.borderStrong,
-              ),
-      ),
-    );
+/// Draws the hat with its brim at the origin of [canvas].
+void paintSantaHat(
+  Canvas canvas, {
+  required bool material,
+  required Color surface,
+  required Color fur,
+  required Color outline,
+}) {
+  final width = material ? 92.0 : 78.0;
+  final size = Size(width, width * (material ? 84 / 120 : 11 / 17));
+  canvas
+    ..save()
+    ..translate(-size.width * .42, -size.height * .78);
+  if (material) {
+    _SmoothHatPainter(outline: outline).paint(canvas, size);
+  } else {
+    _DotHatPainter(surface: surface, fur: fur).paint(canvas, size);
   }
-
-  static Offset offset() => AppStyle.current.material
-      ? const Offset(126, -30)
-      : const Offset(142, -16);
+  canvas.restore();
 }
+
+const _hatRows = [
+  '......rrrr.......', '....rrrrrrrr.....', '...rrrrrrrrrrr...', //
+  '..rrrrrrrr.rrrr..', '..rrrrrrrr...rr..', '.rrrrrrrrrr.wwww.',
+  '.rrrrrrrrrr.wwww.', '.rrrrrrrrrr.wwww.', 'wwwwwwwwwwww.ww..',
+  'wwwwwwwwwwwww....', 'wwwwwwwwwwwww....',
+];
 
 class _DotHatPainter extends CustomPainter {
   const _DotHatPainter({required this.surface, required this.fur});
@@ -420,9 +340,9 @@ class _DotHatPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cell = size.width / SantaHat._rows.first.length;
+    final cell = size.width / _hatRows.first.length;
     void dots(double radius, Color? Function(String cell) color) {
-      for (final (y, row) in SantaHat._rows.indexed) {
+      for (final (y, row) in _hatRows.indexed) {
         for (var x = 0; x < row.length; x++) {
           final fill = row[x] == '.' ? null : color(row[x]);
           if (fill == null) continue;
@@ -436,7 +356,7 @@ class _DotHatPainter extends CustomPainter {
     }
 
     dots(.95, (_) => surface);
-    dots(.44, (value) => value == 'r' ? _red : fur);
+    dots(.44, (value) => value == 'r' ? festiveRed : fur);
   }
 
   @override
@@ -471,7 +391,7 @@ class _SmoothHatPainter extends CustomPainter {
           ..cubicTo(100, 40, 92, 34, 83, 33)
           ..cubicTo(91, 44, 93, 54, 93, 64)
           ..close(),
-        Paint()..color = _red,
+        Paint()..color = festiveRed,
       )
       ..drawPath(
         Path()
@@ -493,40 +413,40 @@ class _SmoothHatPainter extends CustomPainter {
   bool shouldRepaint(_SmoothHatPainter old) => old.outline != outline;
 }
 
-/// Sparks that leave the ring once when the connection succeeds.
+/// Sparks that leave the outline once when the connection succeeds.
 class BurstPainter extends CustomPainter {
   BurstPainter({
     required this.progress,
-    required AppPalette palette,
-    required bool dark,
-  }) : colors = [for (var i = 0; i < 10; i++) _bulbColor(palette, dark, i)],
-       super(repaint: progress);
-
-  static const _sparks = 44;
+    required this.shape,
+    required this.colors,
+  }) : super(repaint: progress);
 
   final Animation<double> progress;
+  final ButtonShape shape;
   final List<Color> colors;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (!progress.isAnimating) return;
     final value = progress.value;
-    final center = size.center(Offset.zero);
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(size.width / ShapeGeometry.extent);
     final alpha = value < .6 ? 1.0 : (1 - value) / .4;
-    for (var i = 0; i < _sparks; i++) {
-      final angle = i / _sparks * 2 * math.pi - math.pi / 2;
+    for (final (i, dot) in ShapeGeometry.of(shape).dots.indexed) {
       final reach =
           const [22, 40, 58][i % 3] * Curves.easeOutCubic.transform(value);
       canvas.drawCircle(
-        center +
-            Offset(math.cos(angle), math.sin(angle)) *
-                (size.shortestSide / 2 - 4 + reach),
+        dot * (1 + reach / dot.distance),
         i % 3 == 0 ? 3.8 : 2.6,
         Paint()..color = colors[i % colors.length].withValues(alpha: alpha),
       );
     }
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(BurstPainter old) => !listEquals(old.colors, colors);
+  bool shouldRepaint(BurstPainter old) =>
+      old.shape != shape || !listEquals(old.colors, colors);
 }

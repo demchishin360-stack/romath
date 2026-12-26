@@ -354,6 +354,8 @@ void main() {
       await tester.pump();
       expect(find.text(l.serverNoMatchingResources), findsOneWidget);
       expect(tester.widget<OutlinedButton>(testAction).onPressed, isNotNull);
+      await tester.ensureVisible(testAction);
+      await tester.pump();
       await tester.tap(testAction);
       await tester.pump();
       expect(controller.state.serverTests.keys.single, same(request));

@@ -111,17 +111,18 @@ void main() {
 
         expect(material.textTheme.bodyMedium?.fontFamily, AppFontFamily.sans);
         expect(material.textTheme.bodyMedium?.fontSize, 14);
-        expect(material.textTheme.bodySmall?.fontSize, 13);
+        expect(material.textTheme.bodySmall?.fontSize, 15);
         expect(material.textTheme.labelSmall?.fontSize, 13);
         expect(material.textTheme.titleLarge?.fontSize, 16);
         expect(shad.textTheme.family, AppFontFamily.sans);
         expect(shad.textTheme.p.fontSize, 14);
         expect(shad.textTheme.small.fontSize, 14);
-        expect(shad.textTheme.muted.fontSize, 13);
+        expect(shad.textTheme.muted.fontSize, 15);
         expect(AppTypography.pageTitle.fontSize, 26);
         expect(AppTypography.pageTitle.fontWeight, FontWeight.w600);
         expect(AppTypography.panelTitle.fontSize, 16);
-        expect(AppTypography.supporting.fontSize, 13);
+        // The dot face needs a larger size to stay readable.
+        expect(AppTypography.supporting.fontSize, 15);
         expect(AppTypography.navigationLabel.fontSize, 14);
         expect(AppTypography.badge.fontSize, 13);
         expect(AppTypography.code.fontSize, 12);

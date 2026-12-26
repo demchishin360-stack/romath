@@ -223,7 +223,7 @@ void main() {
       final activeTile = tester.widget<ListTile>(active);
       expect((activeTile.title! as Text).style!.fontSize, 14);
       expect((activeTile.title! as Text).style!.fontWeight, FontWeight.w600);
-      expect((activeTile.subtitle! as Text).style!.fontSize, 13);
+      expect((activeTile.subtitle! as Text).style!.fontSize, 15);
       expect((activeTile.trailing! as Icon).icon, LucideIcons.circleCheck);
       expect((activeTile.trailing! as Icon).size, 18);
       await reveal(tester, inactive);

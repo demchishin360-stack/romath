@@ -1,6 +1,7 @@
 import 'package:onexray/service/settings/app_update/service.dart';
 import 'package:onexray/service/servers/sort.dart';
 import 'package:onexray/service/shared/event_bus/enum.dart';
+import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:onexray/service/shared/ping/batch.dart';
 
 class AppEventBusState {
@@ -22,8 +23,9 @@ class AppEventBusState {
   /// ARGB, or null where the system offers no accent.
   final int? deviceAccent;
 
-  /// Allows seasonal decorations; the date decides whether they show.
+  /// Shows decorations; [look] decides which.
   final bool decorations;
+  final AppLook look;
 
   /// Latest failed probe per node, in memory only; a successful retry clears it.
   final Map<int, PingBatchResult> pingFailures;
@@ -42,6 +44,7 @@ class AppEventBusState {
     this.systemAccent = true,
     this.deviceAccent,
     this.decorations = true,
+    this.look = const AppLook(),
     this.pingFailures = const {},
   });
 
@@ -66,6 +69,7 @@ class AppEventBusState {
     bool? systemAccent,
     int? deviceAccent,
     bool? decorations,
+    AppLook? look,
     Map<int, PingBatchResult>? pingFailures,
   }) {
     return AppEventBusState(
@@ -82,6 +86,7 @@ class AppEventBusState {
       systemAccent: systemAccent ?? this.systemAccent,
       deviceAccent: deviceAccent ?? this.deviceAccent,
       decorations: decorations ?? this.decorations,
+      look: look ?? this.look,
       pingFailures: pingFailures ?? this.pingFailures,
     );
   }

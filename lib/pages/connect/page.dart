@@ -10,7 +10,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:onexray/pages/shared/widgets/app_activity.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/connect/controller.dart';
+import 'package:onexray/core/tools/new_year.dart';
+import 'package:onexray/pages/connect/decorations.dart';
 import 'package:onexray/pages/connect/new_year.dart';
+import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:onexray/pages/connect/update_banner.dart';
 import 'package:onexray/pages/connect/view.dart';
 import 'package:onexray/pages/main/page_visibility.dart';
@@ -49,9 +52,12 @@ class _ConnectPageState extends State<ConnectPage> {
           title: Text(AppLocalizations.of(context)!.navigationHome),
           actions: [
             const AppActivityIndicator(),
-            FestiveBuilder(
-              builder: (context, festive) =>
-                  festive ? const NewYearCountdown() : const SizedBox.shrink(),
+            DecorationBuilder(
+              builder: (context, decoration) =>
+                  decoration == DecorationKind.newYear &&
+                      NewYear.inSeason(NewYear.now())
+                  ? const NewYearCountdown()
+                  : const SizedBox.shrink(),
             ),
           ],
         ),
@@ -79,8 +85,8 @@ class _ConnectPageState extends State<ConnectPage> {
               return BlocSelector<AppEventBus, AppEventBusState, bool>(
                 bloc: AppEventBus.instance,
                 selector: (state) => state.pinging,
-                builder: (context, measuring) => FestiveBuilder(
-                  builder: (context, festive) => Column(
+                builder: (context, measuring) => DecorationBuilder(
+                  builder: (context, decoration) => Column(
                     children: [
                       const HomeUpdateBanner(),
                       Expanded(
@@ -88,7 +94,8 @@ class _ConnectPageState extends State<ConnectPage> {
                           fit: StackFit.expand,
                           children: [
                             ConnectView(
-                              festive: festive,
+                              decoration: decoration,
+                              pet: AppEventBus.instance.state.look.pet,
                               view: state.connectionView,
                               showCaptureMode:
                                   connectionPlatform ==
@@ -166,7 +173,11 @@ class _ConnectPageState extends State<ConnectPage> {
                               onMethod: () =>
                                   controller.chooseTrafficMethod(context),
                             ),
-                            if (festive) const Snowfall(),
+                            if (decoration != null)
+                              Flyers(
+                                key: ValueKey(decoration),
+                                kind: decoration,
+                              ),
                           ],
                         ),
                       ),

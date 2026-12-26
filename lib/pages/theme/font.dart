@@ -49,6 +49,10 @@ abstract final class AppTypography {
     height: 1.45,
   );
 
+  /// The dot face needs a larger size than an outline face to stay readable.
+  static TextStyle _readable(int size, int dotSize, [int weight = 400]) =>
+      _style(AppStyle.current.material ? size : dotSize, weight);
+
   static TextStyle _textStyle(int size, [int weight = 400]) =>
       _style(size, weight).copyWith(fontFamily: AppFontFamily.mono);
 
@@ -62,20 +66,20 @@ abstract final class AppTypography {
   static TextStyle get breadcrumbCurrent => _style(12, 500);
   static TextStyle get panelTitle => _style(16, 600);
   static TextStyle get sectionTitle => _style(16, 600);
-  static TextStyle get rowTitle => _style(14, 500);
+  static TextStyle get rowTitle => _readable(14, 16, 500);
   static TextStyle get fieldLabel => _style(14, 600);
   static TextStyle get jsonEditor => _textStyle(14);
   static TextStyle get rowValue => _style(14);
   static TextStyle get input => _inputStyle(14);
-  static TextStyle get supporting => _style(13);
-  static TextStyle get metadata => _style(13);
+  static TextStyle get supporting => _readable(13, 15);
+  static TextStyle get metadata => _readable(13, 15);
   static TextStyle get control => _style(14, 600);
   static TextStyle get navigationLabel => _style(14, 500);
   static TextStyle get selectedNavigationLabel => _style(14, 600);
   static TextStyle get sidebarTagline => _style(12);
   static TextStyle get sidebarGroupLabel => _style(11, 500);
-  static TextStyle get mobileNavigationLabel => _style(11);
-  static TextStyle get selectedMobileNavigationLabel => _style(11, 600);
+  static TextStyle get mobileNavigationLabel => _readable(11, 12);
+  static TextStyle get selectedMobileNavigationLabel => _readable(11, 12, 600);
   static TextStyle get badge => _style(13, 500);
   static TextStyle get code => _textStyle(12);
   static TextStyle get metric => _style(22, 500);

@@ -1,8 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:onexray/core/tools/new_year.dart';
 import 'package:onexray/core/tools/platform.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/settings/appearance/controller.dart';
+import 'package:onexray/pages/settings/appearance/look_sections.dart';
 import 'package:onexray/pages/settings/appearance/preview.dart';
 import 'package:onexray/pages/settings/widgets.dart';
 import 'package:onexray/pages/shared/widgets/setting_row.dart';
@@ -29,6 +31,9 @@ class AppearancePage extends StatelessWidget {
         builder: (context, state) {
           void apply(Future<void> Function(AppEventBus bus) change) =>
               AppearanceController.apply(context, change);
+          final shown = state.decorations
+              ? state.look.decorationOn(NewYear.now())
+              : null;
           return SettingsPageScroll(
             padding: EdgeInsets.zero,
             child: Padding(
@@ -37,6 +42,26 @@ class AppearancePage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 20,
                 children: [
+                  LookPreview(decoration: shown),
+                  LookPresets(state: state, apply: apply),
+                  DecorationSection(state: state, shown: shown, apply: apply),
+                  SettingSection(
+                    title: l.petTitle,
+                    icon: LucideIcons.heart,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      SwitchSettingRow(
+                        title: l.petCat,
+                        subtitle: l.petCatHint,
+                        value: state.look.pet,
+                        onChanged: (value) => apply(
+                          (bus) => bus.updateLook(
+                            bus.state.look.copyWith(pet: value),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   SettingSection(
                     title: l.appearanceStyle,
                     icon: LucideIcons.palette,
@@ -102,20 +127,13 @@ class AppearancePage extends StatelessWidget {
                         ),
                       ],
                     ),
-                  SettingSection(
-                    title: l.appearanceDecorations,
-                    icon: LucideIcons.gift,
-                    padding: EdgeInsets.zero,
-                    children: [
-                      SwitchSettingRow(
-                        title: l.appearanceNewYear,
-                        subtitle: l.appearanceNewYearDetail,
-                        value: state.decorations,
-                        onChanged: (value) =>
-                            apply((bus) => bus.updateDecorations(value)),
-                      ),
-                    ],
-                  ),
+                  if (state.design == AppDesign.matrix)
+                    TintSection(
+                      look: state.look,
+                      apply: apply,
+                      label: (accent) => accentLabel(l, accent),
+                    ),
+                  LookDetails(state: state, apply: apply),
                 ],
               ),
             ),
@@ -125,6 +143,17 @@ class AppearancePage extends StatelessWidget {
     );
   }
 }
+
+String accentLabel(AppLocalizations l, AccentCode accent) => switch (accent) {
+  AccentCode.blue => l.accentBlue,
+  AccentCode.cyan => l.accentCyan,
+  AccentCode.teal => l.accentTeal,
+  AccentCode.green => l.accentGreen,
+  AccentCode.yellow => l.accentYellow,
+  AccentCode.orange => l.accentOrange,
+  AccentCode.pink => l.accentPink,
+  AccentCode.violet => l.accentViolet,
+};
 
 class _AccentGrid extends StatelessWidget {
   const _AccentGrid({required this.selected, required this.onSelected});
@@ -136,16 +165,6 @@ class _AccentGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final palette = ColorManager.palette(context);
-    String label(AccentCode accent) => switch (accent) {
-      AccentCode.blue => l.accentBlue,
-      AccentCode.cyan => l.accentCyan,
-      AccentCode.teal => l.accentTeal,
-      AccentCode.green => l.accentGreen,
-      AccentCode.yellow => l.accentYellow,
-      AccentCode.orange => l.accentOrange,
-      AccentCode.pink => l.accentPink,
-      AccentCode.violet => l.accentViolet,
-    };
     Widget swatch(AccentCode accent, double width) {
       final chosen = accent == selected;
       final container = AppPalette.of(
@@ -200,7 +219,7 @@ class _AccentGrid extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    label(accent),
+                    accentLabel(l, accent),
                     textAlign: TextAlign.center,
                     style: AppTypography.supporting.copyWith(
                       color: chosen
