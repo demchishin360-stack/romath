@@ -81,8 +81,6 @@ uses the `xcode-27` label; `macos-27` is not an available runner label.
 | Build: `ios`, `macos`, `macos_se`, `android`, `windows`, `linux` | Setup Actions provide SDKs and uv; Apple Actions import certificates; release-downloader fetches LLVM-MinGW and Inno Setup; upload-artifact stores packages. Build scripts retain signing, packaging and store uploads. |
 | [Validate](../.github/workflows/validate.yml) | Ubuntu runs the build-script suite and Flutter checks. One Windows x64 job exercises Pub executable lookup with a real batch file. |
 | [Publish](../.github/workflows/publish.yml): `pre_release` | download-artifact retrieves the selected run; action-gh-release replaces matching assets. The release verifier selects channel files and checks source metadata. |
-| [Microsoft Store](../.github/workflows/publish-microsoft-store.yml) | One Windows job downloads the Build metadata and Store packages, then bundles the two MSIX files selected by the verifier. |
-| [WinGet](../.github/workflows/update-winget.yml): `winget` | Rust, uv and cargo-install Actions provide tooling; Komac and the manifest helper retain release checks, generation and submission. |
 
 The shared [Flutter Action](../.github/actions/setup-flutter/action.yml) clones
 `flutter/flutter@stable` directly into `RUNNER_TEMP/flutter-sdk` (outside
@@ -302,22 +300,6 @@ build jobs together.
   On Windows EXE, [inno_setup.iss](../windows/packaging/exe/inno_setup.iss)
   preserves silent winget installs (`skipifsilent`) and relaunches `OneXray.exe`
   after silent in-app updates only when passed `/ONEXRAY_RELAUNCH=1`.
-- [Microsoft Store](../.github/workflows/publish-microsoft-store.yml) selects x64
-  and ARM64 MSIX files for MakeAppx bundling; Partner Center submission is manual.
-- [WinGet](../.github/workflows/update-winget.yml) uses stable published EXE assets.
-  [cargo-install](https://github.com/baptiste0928/cargo-install) builds Komac from
-  upstream `main` with stable Rust and `locked: true`, using that branch's Cargo
-  lockfile. The Action resolves `main` on each run and caches binaries by the
-  resolved revision.
-  The workflow pipes `komac update --dry-run` output through `awk` to save separate
-  YAML files by manifest type and locale; dry-run returns before handling `--output`.
-  [winget_manifest.py](winget_manifest.py) retains identity, release URL and user
-  installation policy checks and validates each file against Microsoft's JSON
-  schema for its declared `ManifestVersion`. Files of the same type and schema version
-  share one schema download. Komac supplies `InstallerSha256`. Before submission,
-  `komac sync-fork` updates the organization fork using the same PAT and
-  `KOMAC_FORK_OWNER` as the final submit. Fork synchronization changes GitHub;
-  the final Komac submit opens an external PR. Use `--dry-run` for local validation.
 
 For script checks, run `python -m unittest discover -s tests` from `build_scripts/`.
 Tests simulate external packagers; they do not prove signed installation, VPN,

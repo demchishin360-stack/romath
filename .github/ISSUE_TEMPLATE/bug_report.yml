@@ -1,15 +1,15 @@
 name: Bug report
-description: Report a problem with the OneXray app.
+description: Report a problem with the Romath app.
 title: "[Bug]: "
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        **OneXray is a free client only** — we do not provide VPN servers, sell subscriptions, or charge fees. Do not open an issue for VPN billing, cancellation, refunds, or third-party server problems; contact your VPN provider directly.
+        **Romath is a free client only** — we do not provide VPN servers, sell subscriptions, or charge fees. Do not open an issue for VPN billing, cancellation, refunds, or third-party server problems; contact your VPN provider directly.
 
         Please write your report in English and describe one problem per issue.
-        Check the [latest release](https://github.com/YuanDevTeam/OneXray/releases/latest) and mention if you cannot test it.
+        Check the [latest release](https://github.com/demchishin360-stack/romath/releases/latest) and mention if you cannot test it.
         Issues and attachments are public. Remove passwords, UUIDs, subscription URLs or tokens, age private keys, and other private data before sharing logs, configurations, or screenshots.
   - type: checkboxes
     id: existing-issues
@@ -21,7 +21,7 @@ body:
   - type: input
     id: app-version
     attributes:
-      label: OneXray version
+      label: Romath version
       description: Enter the exact app version from Settings. For a source build, include the commit. If the app cannot open, use the installed package version.
     validations:
       required: true
@@ -35,12 +35,8 @@ body:
     attributes:
       label: Platform
       options:
-        - iOS / iPadOS
-        - macOS - OneXray (App Store)
-        - macOS - OneXraySE (System Extension)
         - Android
         - Windows
-        - Linux
         - Other
     validations:
       required: true
@@ -98,7 +94,7 @@ body:
     id: logs
     attributes:
       label: Relevant logs
-      description: Paste the relevant error and surrounding log lines if available. The OneXraySE build has no in-app Xray log viewer; leave this blank if logs are unavailable.
+      description: Paste the relevant error and surrounding log lines if available. Leave this blank if logs are unavailable.
       render: text
   - type: textarea
     id: context

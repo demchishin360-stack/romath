@@ -1,11 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
-  - name: VPN subscription, billing, refunds, or server issues?
-    url: https://onexray.com/docs/
-    about: OneXray is a free client only and does not sell VPN subscriptions or charge fees. Contact your VPN provider directly for billing, cancellation, refunds, or server problems.
-  - name: OneXray documentation
-    url: https://onexray.com
-    about: Read installation, routing, and platform-specific guidance.
-  - name: OneXray releases
-    url: https://github.com/YuanDevTeam/OneXray/releases
-    about: Check available versions and release notes before reporting a problem.
+  - name: Оплата, подписка или сервер не работает?
+    url: https://github.com/demchishin360-stack/romath#romath
+    about: Romath не продаёт VPN и не даёт серверы. Обратитесь к своему VPN-сервису.
