@@ -6,6 +6,7 @@ import 'package:onexray/core/db/database/database.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/servers/controller.dart';
 import 'package:onexray/pages/servers/resource_json.dart';
+import 'package:onexray/pages/servers/secret_reveal.dart';
 import 'package:onexray/pages/servers/subscription/user_info.dart';
 import 'package:onexray/pages/shared/share/params.dart';
 import 'package:onexray/pages/shared/widgets/button_progress.dart';
@@ -205,7 +206,12 @@ class ServerResourcePage extends StatelessWidget {
                   SettingSection(
                     title: l.serverConfigurationJson,
                     padding: EdgeInsets.zero,
-                    children: [ServerResourceJsonPreview(row: row)],
+                    children: [
+                      SecretReveal(
+                        key: ValueKey(('secret', row.id)),
+                        child: ServerResourceJsonPreview(row: row),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 20),
                   SettingSection(
@@ -426,10 +432,10 @@ class ServerSourcePage extends StatelessWidget {
                         title: l.prototypeSubscriptionName,
                         value: source.name,
                       ),
-                      SettingRow(
+                      SecretLinkRow(
+                        key: ValueKey(('secret-link', source.id)),
                         title: l.prototypeSubscriptionLink,
-                        subtitle: source.url,
-                        valueMaxLines: 4,
+                        url: source.url,
                       ),
                       SettingRow(
                         title: l.subscriptionPanelTitle,

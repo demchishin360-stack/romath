@@ -163,7 +163,7 @@ void main() {
       );
       expect(find.text('Complete profile'), findsNothing);
       expect(find.text(l.subscriptionModeAppManaged), findsOneWidget);
-      expect(find.text('https://example.test/provider'), findsOneWidget);
+      expect(find.text('example.test/•••'), findsOneWidget);
       expect(find.text(l.subscriptionModeNeedsRefresh), findsOneWidget);
       expect(
         find.widgetWithText(FilledButton, l.prototypeCheckForUpdates),
@@ -201,7 +201,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('https://example.test/provider'), findsOneWidget);
+      expect(find.text('example.test/•••'), findsOneWidget);
       await tester.runAsync(() async {
         await db.subscriptionDao.deleteRow(sourceId);
         if (controller.sources.isNotEmpty || controller.servers.isNotEmpty) {

@@ -158,7 +158,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ServerSourcePage), findsOneWidget);
       expect(find.byType(SubscriptionPackageDetails), findsOneWidget);
-      expect(find.text(_source.url), findsOneWidget);
+      expect(find.text('example.test/•••'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
