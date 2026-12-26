@@ -4,6 +4,7 @@ import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.graphics.Bitmap
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
 import net.yuandev.onexray.R
 import net.yuandev.onexray.pigeon.VpnStatus
@@ -78,5 +79,8 @@ class TrafficWidgetThemeTest {
         }
     }
 
-    private fun color(view: View, id: Int) = view.findViewById<TextView>(id).currentTextColor
+    private fun color(view: View, id: Int): Int = when (val text = view.findViewById<View>(id)) {
+        is TextView -> text.currentTextColor
+        else -> (text as ImageView).imageTintList!!.defaultColor
+    }
 }

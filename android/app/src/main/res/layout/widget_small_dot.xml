@@ -36,23 +36,28 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/widget_ring_off" />
         </FrameLayout>
-        <TextView
+        <ImageView
             android:id="@+id/widget_caption"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:fontFamily="@font/romath_dot"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textColor="@color/widget_ink"
-            android:textSize="16sp"
-            android:text="@string/widget_small_off" />
+            android:adjustViewBounds="true"
+            android:scaleType="fitCenter"
+            android:tint="@color/widget_ink" />
+        <ImageView
+            android:id="@+id/widget_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:adjustViewBounds="true"
+            android:scaleType="fitCenter"
+            android:tint="@color/widget_ink"
+            android:visibility="gone" />
         <Chronometer
             android:id="@+id/widget_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:fontFamily="@font/romath_dot"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="@color/widget_ink"

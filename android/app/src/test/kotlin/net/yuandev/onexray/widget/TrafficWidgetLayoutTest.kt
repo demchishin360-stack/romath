@@ -6,11 +6,12 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.res.Configuration
 import android.graphics.Rect
+import android.os.Bundle
 import android.util.Xml
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.RemoteViews
-import android.widget.TextView
 import net.yuandev.onexray.R
 import net.yuandev.onexray.pigeon.VpnStatus
 import net.yuandev.onexray.vpn.TrafficSample
@@ -34,8 +35,12 @@ import kotlin.math.ceil
 class PartialUpdates : ShadowAppWidgetManager() {
     @Implementation
     fun partiallyUpdateAppWidget(ids: IntArray, views: RemoteViews) {
-        for (id in ids) views.reapply(RuntimeEnvironment.getApplication(), getViewFor(id))
+        for (id in ids) partiallyUpdateAppWidget(id, views)
     }
+
+    @Implementation
+    fun partiallyUpdateAppWidget(id: Int, views: RemoteViews) =
+        views.reapply(RuntimeEnvironment.getApplication(), getViewFor(id))
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -116,21 +121,40 @@ class TrafficWidgetLayoutTest {
         val speed: Long = 1_048_471_142L,
     )
 
+    @Test fun roomyWidgetShowsLargerText() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = AppWidgetManager.getInstance(context)
+        val id = shadowOf(manager).createWidget(TrafficWidgetProvider::class.java, R.layout.widget_big_dot)
+        val heights = listOf(300 to 116, 373 to 201).map { (width, height) ->
+            manager.updateAppWidgetOptions(id, Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, height)
+            })
+            TrafficWidgetProvider.publish(context, VpnStatus.DISCONNECTED)
+            shadowOf(manager).getViewFor(id).findViewById<ImageView>(R.id.traffic_title).drawable.intrinsicHeight
+        }
+        assertTrue("$heights", heights[1] > heights[0])
+    }
+
     @Config(shadows = [PartialUpdates::class])
     @Test fun everySecondOnlyTheNumbersAreSent() {
         val context = RuntimeEnvironment.getApplication()
         val manager = shadowOf(AppWidgetManager.getInstance(context))
         val id = manager.createWidget(TrafficWidgetProvider::class.java, R.layout.widget_big_dot)
+        val small = manager.createWidget(SmallWidgetProvider::class.java, R.layout.widget_small_dot)
         TrafficWidgetProvider.publish(context, VpnStatus.DISCONNECTED)
         TrafficWidgetProvider.publish(context, VpnStatus.CONNECTED, TrafficSample(1024, 2048, 64, 128))
         TrafficWidgetProvider.publish(context, VpnStatus.CONNECTED, TrafficSample(1024, 4096, 64, 2048))
         val view = manager.getViewFor(id)
-        assertEquals("${TrafficSample.formatBytes(2048)}/s",
-            view.findViewById<TextView>(R.id.traffic_download_speed).text.toString())
+        assertTrue(view.findViewById<View>(R.id.traffic_download_speed).contentDescription
+            .endsWith("${TrafficSample.formatBytes(2048)}/s"))
         assertEquals(context.getString(R.string.quick_settings_tile_status_connected),
-            view.findViewById<TextView>(R.id.traffic_status).text.toString())
+            view.findViewById<View>(R.id.traffic_status).contentDescription)
         assertEquals(context.getString(R.string.traffic_stop_vpn),
             view.findViewById<View>(R.id.traffic_action).contentDescription)
+        val clock = manager.getViewFor(small).findViewById<View>(R.id.widget_clock)
+        assertEquals(View.VISIBLE, clock.visibility)
+        assertTrue(clock.contentDescription.matches(Regex("00:00:\\d\\d")))
     }
 
     @Test fun smallWidgetShowsTheButtonAndTheTime() {
@@ -146,10 +170,10 @@ class TrafficWidgetLayoutTest {
             val view = manager.getViewFor(id)
             layOut(view, 110 to 110)
             val time = view.findViewById<View>(R.id.widget_time)
-            val text = view.findViewById<TextView>(R.id.widget_caption)
+            val text = view.findViewById<View>(R.id.widget_caption)
             assertEquals(if (caption == null) View.VISIBLE else View.GONE, time.visibility)
             assertEquals(if (caption == null) View.GONE else View.VISIBLE, text.visibility)
-            caption?.let { assertEquals(context.getString(it), text.text.toString()) }
+            caption?.let { assertEquals(context.getString(it), text.contentDescription) }
             val action = view.findViewById<View>(R.id.traffic_action)
             assertTrue("${action.width}x${action.height}", action.width >= 48 && action.height >= 48)
             assertEquals(status != VpnStatus.CONNECTING, action.isEnabled)
@@ -180,18 +204,13 @@ class TrafficWidgetLayoutTest {
             R.id.traffic_download_label, R.id.traffic_download_speed,
             R.id.traffic_upload_label, R.id.traffic_upload_speed,
         )) {
-            val text = view.findViewById<TextView>(textId)
+            val text = view.findViewById<ImageView>(textId)
             val message = "$scenario $status ${context.resources.getResourceEntryName(textId)}"
-            val required = text.layout.height + text.compoundPaddingTop + text.compoundPaddingBottom
-            assertTrue("$message height=${text.height}, required=$required", text.height >= required)
-            val contentWidth = text.width - text.compoundPaddingLeft - text.compoundPaddingRight
-            for (line in 0 until text.lineCount) {
-                assertTrue("$message line $line exceeds width $contentWidth",
-                    text.layout.getLineWidth(line) <= contentWidth + 1)
-                assertEquals("$message must not ellipsize", 0, text.layout.getEllipsisCount(line))
-            }
-            assertEquals("$message must show all text", text.text.length,
-                text.layout.getLineEnd(text.lineCount - 1))
+            // Shrunk to its column as a whole, never cut, and still legible.
+            assertTrue("$message is ${text.width}x${text.height}", text.width > 0 && text.height >= 7)
+            val picture = text.drawable
+            assertEquals("$message keeps its proportions", picture.intrinsicWidth.toFloat() / picture.intrinsicHeight,
+                text.width.toFloat() / text.height, picture.intrinsicWidth.toFloat() / picture.intrinsicHeight * .15f)
             val container = view.findViewById<ViewGroup>(R.id.traffic_data)
             val bounds = Rect(0, 0, text.width, text.height)
             container.offsetDescendantRectToMyCoords(text, bounds)

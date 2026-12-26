@@ -7,7 +7,6 @@ import android.content.Intent
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.view.View
-import android.widget.TextView
 import net.yuandev.onexray.R
 import net.yuandev.onexray.pigeon.VpnStatus
 import net.yuandev.onexray.vpn.OneVpnService
@@ -51,11 +50,11 @@ class TrafficWidgetUpdateTest {
                 view.layout(0, 0, view.measuredWidth, view.measuredHeight)
                 val action = if (status == VpnStatus.CONNECTED) R.string.traffic_stop_vpn else R.string.traffic_start_vpn
                 assertEquals(context.getString(action), view.findViewById<View>(R.id.traffic_action).contentDescription)
-                assertEquals("↓ " + context.getString(R.string.traffic_download), view.findViewById<TextView>(R.id.traffic_download_label).text.toString())
+                assertEquals("↓ " + context.getString(R.string.traffic_download), view.findViewById<View>(R.id.traffic_download_label).contentDescription)
                 assertEquals(context.resources.configuration.layoutDirection, view.layoutDirection)
                 if (sample != null) {
-                    assertEquals("${TrafficSample.formatBytes(128)}/s",
-                        view.findViewById<TextView>(R.id.traffic_download_speed).text.toString())
+                    assertTrue(view.findViewById<View>(R.id.traffic_download_speed).contentDescription
+                        .endsWith("${TrafficSample.formatBytes(128)}/s"))
                 }
                 assertNull(shadowOf(context).nextStartedService)
                 assertNull(shadowOf(context).nextStartedActivity)

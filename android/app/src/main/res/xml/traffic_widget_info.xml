@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/traffic_widget_description"
-    android:initialLayout="@layout/widget_big_dot"
-    android:previewLayout="@layout/widget_big_dot"
+    android:initialLayout="@layout/widget_big_plain"
+    android:previewLayout="@layout/widget_big_plain"
     android:minWidth="260dp"
     android:minHeight="116dp"
     android:minResizeWidth="260dp"
