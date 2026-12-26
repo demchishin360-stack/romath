@@ -76,6 +76,7 @@ enum AppPageDestination {
   desktopSettings("desktop-settings"),
   appIcon("app-icon"),
   language("language"),
+  appearance("appearance"),
   aboutOneXray("about-onexray"),
   appUpdate("app-update");
 

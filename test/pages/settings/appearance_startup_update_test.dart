@@ -15,6 +15,7 @@ import 'package:onexray/pages/settings/app_update/dialog.dart';
 import 'package:onexray/pages/settings/app_update/controller.dart';
 import 'package:onexray/pages/settings/desktop/controller.dart';
 import 'package:onexray/pages/settings/desktop/page.dart';
+import 'package:onexray/pages/settings/appearance/page.dart';
 import 'package:onexray/pages/settings/page.dart';
 import 'package:onexray/pages/settings/about/page.dart';
 import 'package:onexray/pages/settings/controller.dart';
@@ -316,29 +317,28 @@ void main() {
         });
         final semantics = tester.ensureSemantics();
         try {
-          await tester.pumpWidget(
-            BlocProvider.value(
-              value: bus,
-              child: MaterialApp(
-                theme: AppTheme.material(Brightness.light, mobile: true),
-                locale: locale,
-                localizationsDelegates: AppLocalePolicy.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(scale)),
-                  child: ShadTheme(
-                    data: AppTheme.shad(Brightness.light, mobile: true),
-                    child: ShadToaster(child: child!),
-                  ),
+          Widget screen(Widget home) => BlocProvider.value(
+            value: bus,
+            child: MaterialApp(
+              theme: AppTheme.material(Brightness.light, mobile: true),
+              locale: locale,
+              localizationsDelegates: AppLocalePolicy.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: ShadTheme(
+                  data: AppTheme.shad(Brightness.light, mobile: true),
+                  child: ShadToaster(child: child!),
                 ),
-                home: const SettingsPage(),
               ),
+              home: home,
             ),
           );
+          await tester.pumpWidget(screen(const AppearancePage()));
           await tester.pumpAndSettle();
           final l = AppLocalizations.of(
-            tester.element(find.byType(SettingsPage)),
+            tester.element(find.byType(AppearancePage)),
           )!;
           final system = find.text(l.prototypeSystem);
           final light = find.text(l.prototypeLight);
@@ -382,6 +382,9 @@ void main() {
             isTrue,
           );
 
+          await tester.pumpWidget(screen(const SettingsPage()));
+          await tester.pumpAndSettle();
+          expect(find.text(l.appearanceTitle), findsOneWidget);
           if ((AppPlatform.isIOS || AppPlatform.isMacOS) && width == 390) {
             final iconRow = tester.widget<SettingRow>(
               find.byWidgetPredicate(

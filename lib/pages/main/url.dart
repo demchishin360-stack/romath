@@ -14,6 +14,7 @@ import 'package:onexray/pages/advanced/xray/lan_proxy/page.dart';
 import 'package:onexray/pages/advanced/xray/dialing/page.dart';
 import 'package:onexray/pages/advanced/local_api/page.dart';
 import 'package:onexray/pages/settings/about/page.dart';
+import 'package:onexray/pages/settings/appearance/page.dart';
 import 'package:onexray/pages/settings/backup/page.dart';
 import 'package:onexray/pages/advanced/tunnel/apple/page.dart';
 import 'package:onexray/pages/advanced/tunnel/details.dart';
@@ -464,6 +465,7 @@ final _pageRoutes = <_PageRoute>[
     (_, _) => const DesktopSettingsPage(),
   ),
   _route(AppPageDestination.appIcon, (_, _) => const AppIconPage()),
+  _route(AppPageDestination.appearance, (_, _) => const AppearancePage()),
   _route(AppPageDestination.language, (_, _) => const LanguagePage()),
   _route(AppPageDestination.aboutOneXray, (_, _) => const AboutOneXrayPage()),
   _route(

@@ -16,6 +16,8 @@ import 'package:onexray/pages/theme/dot_logo.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/icons.dart';
 import 'package:onexray/pages/theme/layout.dart';
+import 'package:onexray/pages/theme/motion.dart';
+import 'package:onexray/pages/theme/style.dart';
 import 'package:onexray/service/settings/app_update/service.dart';
 import 'package:onexray/service/connect/coordinator.dart';
 import 'package:onexray/service/shared/event_bus/service.dart';
@@ -299,6 +301,8 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
                     .values[navigationShell.currentIndex]
                     .rootPath
             ? null
+            : AppStyle.current.material
+            ? _materialNavigation(context)
             : SafeArea(
                 top: false,
                 child: Container(
@@ -328,6 +332,96 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
                   ),
                 ),
               ),
+      ),
+    );
+  }
+
+  /// The edge-to-edge Material 3 bar: only the icon sits on the indicator.
+  Widget _materialNavigation(BuildContext context) {
+    final palette = ColorManager.palette(context);
+    return Material(
+      key: const ValueKey('primary-mobile-navigation'),
+      color: palette.card,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final primary in AppPrimaryDestination.values)
+                  Expanded(child: _materialDestination(context, primary)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _materialDestination(
+    BuildContext context,
+    AppPrimaryDestination primary,
+  ) {
+    final palette = ColorManager.palette(context);
+    final selected = primary.index == navigationShell.currentIndex;
+    return Semantics(
+      key: ValueKey('primary-navigation-${primary.name}'),
+      label: _label(context, primary),
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: () => context.goPrimary(navigationShell, primary),
+        borderRadius: BorderRadius.circular(_mobileTabRadius),
+        child: ExcludeSemantics(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 4,
+              children: [
+                AnimatedContainer(
+                  duration: AppMotion.durationOf(
+                    context,
+                    const Duration(milliseconds: 200),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 6,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: selected
+                        ? palette.selectedFill
+                        : palette.selectedFill.withValues(alpha: 0),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Icon(
+                    _icon(primary),
+                    size: 20,
+                    color: selected
+                        ? palette.onSelectedFill
+                        : palette.mutedForeground,
+                  ),
+                ),
+                Text(
+                  _label(context, primary),
+                  textAlign: TextAlign.center,
+                  style:
+                      (selected
+                              ? AppTypography.selectedMobileNavigationLabel
+                              : AppTypography.mobileNavigationLabel)
+                          .copyWith(
+                            color: selected
+                                ? palette.foreground
+                                : palette.mutedForeground,
+                          ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -414,17 +508,24 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
               SizedBox(
                 key: const ValueKey('primary-desktop-navigation'),
                 width: sidebarWidth,
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.sidebarHorizontal,
-                      AppSpacing.sidebarVertical,
-                      AppSpacing.sidebarHorizontal,
-                      AppSpacing.sidebarBottom,
-                    ),
-                    child: _sidebarContent(
-                      context,
-                      appUpdateSession: appUpdateSession,
+                child: ColoredBox(
+                  // Material You tints the drawer; the dot grid stays visible
+                  // in the matrix design.
+                  color: AppStyle.current.material
+                      ? palette.sidebar
+                      : Colors.transparent,
+                  child: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.sidebarHorizontal,
+                        AppSpacing.sidebarVertical,
+                        AppSpacing.sidebarHorizontal,
+                        AppSpacing.sidebarBottom,
+                      ),
+                      child: _sidebarContent(
+                        context,
+                        appUpdateSession: appUpdateSession,
+                      ),
                     ),
                   ),
                 ),
@@ -537,9 +638,7 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
     final palette = ColorManager.palette(context);
     final selected = primary.index == navigationShell.currentIndex;
     final label = _label(context, primary);
-    final color = selected
-        ? palette.primaryForeground
-        : palette.mutedForeground;
+    final color = selected ? palette.onSelectedFill : palette.mutedForeground;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sidebarRowGap),
       child: Semantics(
@@ -548,12 +647,12 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? palette.primarySolid : Colors.transparent,
+          color: selected ? palette.selectedFill : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadii.cta),
           child: InkWell(
             onTap: () => context.goPrimary(navigationShell, primary),
             borderRadius: BorderRadius.circular(AppRadii.cta),
-            hoverColor: selected ? palette.primarySolid : palette.surfaceHover,
+            hoverColor: selected ? palette.selectedFill : palette.surfaceHover,
             child: ExcludeSemantics(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -605,6 +704,13 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
   }
 
   IconData _icon(AppPrimaryDestination primary) {
+    if (AppStyle.current.material) {
+      return switch (primary) {
+        AppPrimaryDestination.connect => LucideIcons.house,
+        AppPrimaryDestination.servers => LucideIcons.server,
+        AppPrimaryDestination.settings => LucideIcons.settings,
+      };
+    }
     return switch (primary) {
       AppPrimaryDestination.connect => DotIcons.home,
       AppPrimaryDestination.servers => DotIcons.servers,

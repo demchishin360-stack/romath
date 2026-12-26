@@ -267,11 +267,11 @@ class _RoutingPageState extends State<RoutingPage> {
       key: key,
       selected: selected,
       child: Material(
-        color: selected ? palette.primarySolid : palette.card,
+        color: selected ? palette.selectedFill : palette.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.card),
           side: BorderSide(
-            color: selected ? palette.primarySolid : palette.border,
+            color: selected ? palette.selectedFill : palette.cardBorder,
           ),
         ),
         clipBehavior: Clip.antiAlias,

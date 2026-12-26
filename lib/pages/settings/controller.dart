@@ -16,7 +16,6 @@ import 'package:onexray/service/settings/data_cleanup.dart';
 import 'package:onexray/service/settings/traffic_widget.dart';
 import 'package:onexray/service/launch/app_startup.dart';
 import 'package:onexray/service/shared/doc/helper.dart';
-import 'package:onexray/service/shared/event_bus/enum.dart';
 import 'package:onexray/service/shared/event_bus/service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -263,15 +262,6 @@ class SettingsController extends PageCubit<SettingsPageState> {
       if (context.mounted) _showUnavailable(context, error);
     } finally {
       emit(state.copyWith(clearingData: false, cleanupScope: ''));
-    }
-  }
-
-  Future<void> setTheme(BuildContext context, ThemeCode theme) async {
-    emit(state.copyWith(clearFailure: true));
-    try {
-      await AppEventBus.instance.updateThemeCode(theme);
-    } catch (error) {
-      if (context.mounted) _showUnavailable(context, error);
     }
   }
 

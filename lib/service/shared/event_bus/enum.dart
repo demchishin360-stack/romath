@@ -50,6 +50,39 @@ enum ThemeCode {
   }
 }
 
+/// The look of the whole interface. Names are persisted.
+enum AppDesign {
+  matrix('Matrix'),
+  materialYou('Material You');
+
+  const AppDesign(this.label);
+
+  /// A proper name, the same in every language.
+  final String label;
+
+  static AppDesign fromString(String? name) =>
+      values.firstWhereOrNull((value) => value.name == name) ?? matrix;
+}
+
+/// Material You accents. Names are persisted; [seed] generates the palette.
+enum AccentCode {
+  blue(0xFF3B6FD4),
+  cyan(0xFF0091C2),
+  teal(0xFF009688),
+  green(0xFF4C8F47),
+  yellow(0xFF9A7D00),
+  orange(0xFFC2651A),
+  pink(0xFFC2557F),
+  violet(0xFF8059C0);
+
+  const AccentCode(this.seed);
+
+  final int seed;
+
+  static AccentCode fromString(String? name) =>
+      values.firstWhereOrNull((value) => value.name == name) ?? blue;
+}
+
 enum LanguageCode {
   system("system"),
   en("en"),

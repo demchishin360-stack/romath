@@ -11,6 +11,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.elvishew.xlog.XLog
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 import net.yuandev.onexray.pigeon.AppFlutterApi
 import net.yuandev.onexray.pigeon.AppHostApi
 import net.yuandev.onexray.pigeon.BridgeHostApi
@@ -43,6 +44,16 @@ class MainActivity : FlutterFragmentActivity() {
         BackupHostApi.setUp(flutterEngine.dartExecutor, backupApi)
         FileExportHostApi.setUp(flutterEngine.dartExecutor, fileExportApi)
         AndroidAutomationHostApi.setUp(flutterEngine.dartExecutor, AutomationApi(this))
+
+        // The wallpaper color Android 12+ derives for Material You.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "romath/system_accent")
+            .setMethodCallHandler { call, result ->
+                when {
+                    call.method != "read" -> result.notImplemented()
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> result.success(null)
+                    else -> result.success(getColor(android.R.color.system_accent1_500))
+                }
+            }
 
         hostApi.onInit(flutterApi)
     }

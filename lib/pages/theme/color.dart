@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/core/db/database/constants.dart';
+import 'package:onexray/pages/theme/style.dart';
+import 'package:onexray/service/shared/event_bus/enum.dart';
 
 @immutable
 class AppPalette {
@@ -191,6 +193,104 @@ class AppPalette {
     chart5: Color(0xFF4A4A4A),
   );
 
+  static AppPalette of(AppStyle style, Brightness brightness) =>
+      switch (style.design) {
+        AppDesign.matrix => brightness == Brightness.light ? light : dark,
+        AppDesign.materialYou => _material(style.seed, brightness),
+      };
+
+  static final _materialCache = <(Color, Brightness), AppPalette>{};
+
+  /// Material 3 tonal roles of one accent. Error stays red with every accent.
+  static AppPalette _material(Color seed, Brightness brightness) =>
+      _materialCache.putIfAbsent((seed, brightness), () {
+        // A black or gray system accent has no hue to build tones from.
+        final gray = HSVColor.fromColor(seed);
+        final s = ColorScheme.fromSeed(
+          seedColor: seed,
+          brightness: brightness,
+          dynamicSchemeVariant: gray.value < .08 || gray.saturation < .08
+              ? DynamicSchemeVariant.monochrome
+              : DynamicSchemeVariant.tonalSpot,
+        );
+        Color hover(Color color, Color over) =>
+            Color.alphaBlend(over.withValues(alpha: .1), color);
+        return AppPalette(
+          background: s.surface,
+          foreground: s.onSurface,
+          card: s.surfaceContainer,
+          cardForeground: s.onSurface,
+          popover: s.surfaceContainerHigh,
+          popoverForeground: s.onSurface,
+          primary: s.primary,
+          primaryHover: hover(s.primary, s.onSurface),
+          primaryText: s.primary,
+          primarySolid: s.primary,
+          primarySolidHover: hover(s.primary, s.onPrimary),
+          primaryForeground: s.onPrimary,
+          surfaceHover: s.surfaceContainerHighest,
+          secondary: s.surfaceContainerHighest,
+          secondaryForeground: s.onSurface,
+          muted: s.surfaceContainerHighest,
+          mutedForeground: s.onSurfaceVariant,
+          mutedStrong: s.onSurfaceVariant,
+          accent: s.secondaryContainer,
+          accentForeground: s.onSecondaryContainer,
+          destructive: s.error,
+          destructiveSolid: s.error,
+          destructiveSolidHover: hover(s.error, s.onError),
+          destructiveForeground: s.onError,
+          border: s.outlineVariant,
+          borderStrong: s.outlineVariant,
+          input: s.outline,
+          ring: s.primary,
+          selection: s.primaryContainer,
+          switchUnchecked: s.outline,
+          scannerBackground: Colors.black,
+          overlay: const Color.fromRGBO(0, 0, 0, 0.6),
+          header: s.surface,
+          brand: s.primary,
+          sidebar: s.surfaceContainer,
+          sidebarForeground: s.onSurfaceVariant,
+          sidebarPrimary: s.primary,
+          sidebarPrimaryForeground: s.onPrimary,
+          sidebarAccent: s.secondaryContainer,
+          sidebarAccentForeground: s.onSecondaryContainer,
+          sidebarBorder: s.outlineVariant,
+          sidebarRing: s.primary,
+          selectedSurface: s.secondaryContainer,
+          running: s.primary,
+          runningText: s.primary,
+          runningBadge: s.primary,
+          runningBadgeForeground: s.onPrimary,
+          runningForeground: s.onPrimary,
+          runningSurface: s.secondaryContainer,
+          restarting: s.error,
+          restartingText: s.error,
+          warningSurface: s.surfaceContainerHighest,
+          destructiveSurface: s.errorContainer,
+          chart1: s.primary,
+          chart2: s.outline,
+          chart3: s.error,
+          chart4: s.tertiary,
+          chart5: s.outlineVariant,
+        );
+      });
+
+  /// Fill and content of the chosen row or tab.
+  Color get selectedFill =>
+      AppStyle.current.material ? selectedSurface : primarySolid;
+  Color get onSelectedFill =>
+      AppStyle.current.material ? accentForeground : primaryForeground;
+
+  /// A row in use that is not the chosen one.
+  Color get runningFill =>
+      AppStyle.current.material ? surfaceHover : selectedSurface;
+
+  /// Material You separates cards by tone instead of an outline.
+  Color get cardBorder =>
+      AppStyle.current.material ? Colors.transparent : border;
+
   final Color background;
   final Color foreground;
   final Color card;
@@ -355,7 +455,7 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
   Color get selectedBackground => palette.selectedSurface;
 
   static AppColorTokens fallback(Brightness brightness) {
-    return brightness == Brightness.light ? light : dark;
+    return AppColorTokens(AppPalette.of(AppStyle.current, brightness));
   }
 
   @override

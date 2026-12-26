@@ -466,7 +466,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
             sliver: DecoratedSliver(
               decoration: BoxDecoration(
                 color: palette.card,
-                border: Border.all(color: palette.border),
+                border: Border.all(color: palette.cardBorder),
                 borderRadius: BorderRadius.circular(AppRadii.card),
               ),
               sliver: SliverList.builder(
@@ -711,9 +711,9 @@ class ServerRawRow extends StatelessWidget {
     final palette = ColorManager.palette(context);
     return Material(
       color: selected
-          ? palette.primarySolid
+          ? palette.selectedFill
           : running
-          ? palette.selectedSurface
+          ? palette.runningFill
           : palette.card,
       borderRadius: BorderRadius.circular(AppRadii.control),
       clipBehavior: Clip.antiAlias,
@@ -1086,9 +1086,9 @@ class ServerNodeRow extends StatelessWidget {
       children: [
         Material(
           color: chosen
-              ? palette.primarySolid
+              ? palette.selectedFill
               : running
-              ? palette.selectedSurface
+              ? palette.runningFill
               : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadii.control),
           clipBehavior: Clip.antiAlias,

@@ -4,8 +4,9 @@ import 'dart:ui' show PointMode;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/pages/theme/color.dart';
+import 'package:onexray/pages/theme/style.dart';
 
-/// The fine dot grid behind every page. It is opaque, so a page can slide over
+/// The fine dot grid behind every page, plain in Material You. It is opaque, so a page can slide over
 /// another one during a transition.
 class DotBackground extends StatelessWidget {
   const DotBackground({super.key, required this.child});
@@ -23,7 +24,7 @@ class DotBackground extends StatelessWidget {
             child: CustomPaint(
               painter: _DotGridPainter(
                 background: palette.background,
-                dot: palette.border,
+                dot: AppStyle.current.material ? null : palette.border,
               ),
             ),
           ),
@@ -69,11 +70,14 @@ class _DotGridPainter extends CustomPainter {
 
   static const _step = 14.0;
 
-  final Color background, dot;
+  final Color background;
+  final Color? dot;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = background);
+    final dot = this.dot;
+    if (dot == null) return;
     final columns = (size.width / _step).ceil();
     final rows = (size.height / _step).ceil();
     final points = Float32List(columns * rows * 2);

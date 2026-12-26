@@ -176,6 +176,31 @@ class PreferencesKey {
     await _prefs.setString(_themeCode, value);
   }
 
+  static const _design = "${_namespace}design";
+  static const _accent = "${_namespace}accent";
+  static const _systemAccent = "${_namespace}systemAccent";
+  static const _decorations = "${_namespace}decorations";
+
+  Future<String?> readDesign() => _prefs.getString(_design);
+
+  Future<void> saveDesign(String value) => _prefs.setString(_design, value);
+
+  Future<String?> readAccent() => _prefs.getString(_accent);
+
+  Future<void> saveAccent(String value) => _prefs.setString(_accent, value);
+
+  Future<bool> readSystemAccent() async =>
+      await _prefs.getBool(_systemAccent) ?? true;
+
+  Future<void> saveSystemAccent(bool value) =>
+      _prefs.setBool(_systemAccent, value);
+
+  Future<bool> readDecorations() async =>
+      await _prefs.getBool(_decorations) ?? true;
+
+  Future<void> saveDecorations(bool value) =>
+      _prefs.setBool(_decorations, value);
+
   static const _languageCode = "${_namespace}languageCode";
 
   Future<String?> readLanguageCode() async {

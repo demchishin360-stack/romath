@@ -5,6 +5,7 @@ import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/layout.dart';
 import 'package:onexray/pages/theme/motion.dart';
+import 'package:onexray/pages/theme/style.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 abstract final class AppTheme {
@@ -265,8 +266,8 @@ abstract final class AppTheme {
       ),
       cardTheme: ShadCardTheme(
         backgroundColor: palette.card,
-        radius: BorderRadius.circular(AppRadii.card),
-        border: ShadBorder.all(color: palette.border, width: 1),
+        radius: BorderRadius.circular(AppStyle.current.cardRadius),
+        border: ShadBorder.all(color: palette.cardBorder, width: 1),
         shadows: const [],
         padding: const EdgeInsets.all(18),
       ),
@@ -466,9 +467,9 @@ abstract final class AppTheme {
     required bool mobile,
   }) {
     final palette = colors.palette;
-    final inversePalette = brightness == Brightness.light
-        ? AppPalette.dark
-        : AppPalette.light;
+    final inversePalette = AppColorTokens.fallback(
+      brightness == Brightness.light ? Brightness.dark : Brightness.light,
+    ).palette;
     final colorScheme = ColorScheme(
       brightness: brightness,
       primary: palette.primary,
@@ -522,8 +523,8 @@ abstract final class AppTheme {
       borderRadius: BorderRadius.circular(AppRadii.control),
     );
     final borderedRectangle = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      side: BorderSide(color: palette.border),
+      borderRadius: BorderRadius.circular(AppStyle.current.cardRadius),
+      side: BorderSide(color: palette.cardBorder),
     );
     final textTheme = AppTypography.material.apply(
       bodyColor: palette.foreground,

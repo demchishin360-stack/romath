@@ -7,6 +7,7 @@ import 'package:onexray/pages/shared/widgets/button_progress.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/layout.dart';
+import 'package:onexray/pages/theme/style.dart';
 import 'package:onexray/pages/theme/theme.dart';
 import 'package:onexray/service/servers/subscription/user_info.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -201,7 +202,7 @@ class ServerBlockSegment extends StatelessWidget {
           first: first,
           last: last,
           fill: palette.card,
-          border: palette.border,
+          border: palette.cardBorder,
         ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
@@ -284,7 +285,8 @@ class SelectedRowTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!selected) return builder(context);
+    // Material You selects with a tone that already suits the page text.
+    if (!selected || AppStyle.current.material) return builder(context);
     final theme = Theme.of(context);
     final inverse = AppTheme.material(
       theme.brightness == Brightness.dark ? Brightness.light : Brightness.dark,

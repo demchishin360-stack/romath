@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
+import 'package:onexray/pages/theme/style.dart';
 
 /// The brand letter in dots, inverted like the selected navigation item.
 class DotLogo extends StatelessWidget {
@@ -25,8 +26,9 @@ class DotLogo extends StatelessWidget {
           textScaler: TextScaler.noScaling,
           style: TextStyle(
             fontFamily: AppFontFamily.sans,
+            fontWeight: AppStyle.current.material ? FontWeight.w700 : null,
             // Seven dots of three pixels at the default size.
-            fontSize: size * .9375,
+            fontSize: size * (AppStyle.current.material ? .62 : .9375),
             height: 1,
             color: palette.primaryForeground,
           ),

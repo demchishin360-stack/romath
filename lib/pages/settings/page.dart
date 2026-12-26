@@ -15,7 +15,6 @@ import 'package:onexray/pages/theme/layout.dart';
 import 'package:onexray/pages/shared/widgets/setting_row.dart';
 import 'package:onexray/pages/shared/widgets/button_progress.dart';
 import 'package:onexray/pages/shared/widgets/settings_page.dart';
-import 'package:onexray/service/shared/event_bus/enum.dart';
 import 'package:onexray/service/shared/event_bus/service.dart';
 import 'package:onexray/service/shared/event_bus/state.dart';
 import 'package:onexray/service/shared/failure.dart';
@@ -51,12 +50,19 @@ class SettingsPage extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   dividerIndent: 0,
                   children: [
-                    _ThemeOptions(
-                      selected: preferences.themeCode,
-                      onSelected: (theme) =>
-                          controller.setTheme(context, theme),
+                    SettingRow(
+                      key: const ValueKey('settings-appearance'),
+                      title: l10n.appearanceTitle,
+                      leading: const Icon(LucideIcons.palette),
+                      value: preferences.design.label,
+                      minHeight: rowHeight,
+                      contentPadding: rowPadding,
+                      showChevron: true,
+                      onTap: () => controller.openSetting(
+                        context,
+                        AppPageDestination.appearance,
+                      ),
                     ),
-                    const SizedBox(height: 12),
                     SettingRow(
                       title: l10n.prototypeLanguage,
                       leading: const Icon(LucideIcons.languages),
@@ -313,15 +319,4 @@ class SettingsBackupSummaryRow extends StatelessWidget {
       );
     },
   );
-}
-
-class _ThemeOptions extends StatelessWidget {
-  final ThemeCode selected;
-  final ValueChanged<ThemeCode> onSelected;
-
-  const _ThemeOptions({required this.selected, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) =>
-      SettingsThemeOptions(selected: selected, onSelected: onSelected);
 }

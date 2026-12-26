@@ -284,7 +284,7 @@ class HomeServersCard extends StatelessWidget {
                 icon: const Icon(LucideIcons.list, size: 18),
                 label: Text(
                   l.homeAllServers,
-                  style: const TextStyle(fontFamily: AppFontFamily.sans),
+                  style: TextStyle(fontFamily: AppFontFamily.sans),
                 ),
               ),
             ),
@@ -303,7 +303,7 @@ class HomeServersCard extends StatelessWidget {
     final selected = server.selected;
     final radius = BorderRadius.circular(AppRadii.control);
     final muted = AppTypography.supporting.copyWith(
-      color: selected ? palette.primaryForeground : palette.mutedForeground,
+      color: selected ? palette.onSelectedFill : palette.mutedForeground,
     );
     final latency = server.latency;
     final health = latency == null ? server.health : null;
@@ -317,7 +317,7 @@ class HomeServersCard extends StatelessWidget {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? palette.primarySolid : Colors.transparent,
+          color: selected ? palette.selectedFill : Colors.transparent,
           shape: RoundedRectangleBorder(borderRadius: radius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -339,7 +339,7 @@ class HomeServersCard extends StatelessWidget {
                           : LucideIcons.zap,
                       size: 18,
                       color: selected
-                          ? palette.primaryForeground
+                          ? palette.onSelectedFill
                           : palette.mutedForeground,
                     ),
                     const SizedBox(width: 12),
@@ -354,7 +354,7 @@ class HomeServersCard extends StatelessWidget {
                             style: AppTypography.rowTitle.copyWith(
                               fontWeight: selected ? FontWeight.w600 : null,
                               color: selected
-                                  ? palette.primaryForeground
+                                  ? palette.onSelectedFill
                                   : palette.foreground,
                             ),
                           ),
@@ -378,7 +378,7 @@ class HomeServersCard extends StatelessWidget {
                         AppLocalizations.of(context)!.homeLatency(latency),
                         style: AppTypography.control.copyWith(
                           color: selected
-                              ? palette.primaryForeground
+                              ? palette.onSelectedFill
                               : latency <= _fastLatency
                               ? palette.runningText
                               : palette.restartingText,
@@ -390,7 +390,7 @@ class HomeServersCard extends StatelessWidget {
                       Icon(
                         LucideIcons.circleCheck,
                         size: 18,
-                        color: palette.primaryForeground,
+                        color: palette.onSelectedFill,
                       ),
                     ],
                   ],

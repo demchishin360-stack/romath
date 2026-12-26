@@ -1,12 +1,17 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
+import 'package:onexray/pages/connect/new_year.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/motion.dart';
+import 'package:onexray/pages/theme/style.dart';
+import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
 
-/// The round primary action inside a ring of dots. It only presents state; the
+/// The round primary action inside a ring: dots, or a smooth progress arc in
+/// Material You. It only presents state; the
 /// caller owns the phase.
 class HomeConnectButton extends StatefulWidget {
   const HomeConnectButton({
@@ -16,11 +21,19 @@ class HomeConnectButton extends StatefulWidget {
     required this.failed,
     required this.busy,
     required this.onPressed,
+    this.festive = false,
+    this.surface = Colors.transparent,
   });
 
   final String label;
   final bool connected, failed, busy;
   final VoidCallback? onPressed;
+
+  /// Wears the hat and throws sparks when the connection succeeds.
+  final bool festive;
+
+  /// The color behind the button.
+  final Color surface;
 
   static const diameter = 216.0;
 
@@ -41,6 +54,10 @@ class _HomeConnectButtonState extends State<HomeConnectButton>
     duration: const Duration(milliseconds: 600),
     value: widget.connected ? 1 : 0,
   );
+  late final _burst = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
 
   @override
   void didChangeDependencies() {
@@ -51,6 +68,12 @@ class _HomeConnectButtonState extends State<HomeConnectButton>
   @override
   void didUpdateWidget(HomeConnectButton oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.festive &&
+        widget.connected &&
+        !oldWidget.connected &&
+        !AppMotion.reducedOf(context)) {
+      _burst.forward(from: 0);
+    }
     _sync();
   }
 
@@ -76,39 +99,69 @@ class _HomeConnectButtonState extends State<HomeConnectButton>
   void dispose() {
     _spin.dispose();
     _fill.dispose();
+    _burst.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = ColorManager.palette(context);
-    return SizedBox.square(
+    final material = AppStyle.current.material;
+    final fill = !material
+        ? null
+        : widget.connected
+        ? palette.primarySolid
+        : palette.selectedSurface;
+    final content = !material
+        ? palette.foreground
+        : widget.connected
+        ? palette.primaryForeground
+        : palette.accentForeground;
+    final label = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(widget.label, maxLines: 1),
+    );
+    final button = SizedBox.square(
       dimension: HomeConnectButton.diameter,
       child: CustomPaint(
-        painter: _RingPainter(
-          spin: _spin,
-          fill: _fill,
-          busy: widget.busy,
-          off: widget.failed ? palette.destructive : palette.borderStrong,
-          on: palette.foreground,
-          accent: palette.restarting,
-        ),
+        painter: material
+            ? _ArcPainter(
+                spin: _spin,
+                fill: _fill,
+                busy: widget.busy,
+                off: widget.failed ? palette.destructive : palette.borderStrong,
+                on: palette.primary,
+              )
+            : _RingPainter(
+                spin: _spin,
+                fill: _fill,
+                busy: widget.busy,
+                off: widget.failed ? palette.destructive : palette.borderStrong,
+                on: palette.foreground,
+                accent: palette.restarting,
+              ),
         child: Padding(
           padding: const EdgeInsets.all(_buttonInset),
           child: FilledButton(
             onPressed: widget.onPressed,
             style: ButtonStyle(
-              backgroundColor: WidgetStateProperty.resolveWith(
-                (states) =>
+              backgroundColor: WidgetStateProperty.resolveWith((states) {
+                final active =
                     states.contains(WidgetState.hovered) ||
-                        states.contains(WidgetState.pressed)
-                    ? palette.accent
-                    : Colors.transparent,
-              ),
+                    states.contains(WidgetState.pressed);
+                if (fill == null) {
+                  return active ? palette.accent : Colors.transparent;
+                }
+                return active
+                    ? Color.alphaBlend(content.withValues(alpha: .1), fill)
+                    : fill;
+              }),
               foregroundColor: WidgetStateProperty.resolveWith(
                 (states) => states.contains(WidgetState.disabled)
-                    ? palette.mutedForeground
-                    : palette.foreground,
+                    ? material
+                          ? content.withValues(alpha: .6)
+                          : palette.mutedForeground
+                    : content,
               ),
               shape: WidgetStateProperty.resolveWith(
                 (states) => CircleBorder(
@@ -121,13 +174,41 @@ class _HomeConnectButtonState extends State<HomeConnectButton>
               elevation: const WidgetStatePropertyAll(0),
               textStyle: WidgetStatePropertyAll(AppTypography.homeAction),
             ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(widget.label, maxLines: 1),
-            ),
+            child: material
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [const Icon(LucideIcons.power, size: 42), label],
+                  )
+                : label,
           ),
         ),
       ),
+    );
+    final hat = SantaHat.offset();
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        button,
+        if (widget.festive) ...[
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: BurstPainter(
+                  progress: _burst,
+                  palette: palette,
+                  dark: Theme.of(context).brightness == Brightness.dark,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: hat.dx,
+            top: hat.dy,
+            child: IgnorePointer(child: SantaHat(surface: widget.surface)),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -180,6 +261,47 @@ class _RingPainter extends CustomPainter {
       old.off != off ||
       old.on != on ||
       old.accent != accent;
+}
+
+class _ArcPainter extends CustomPainter {
+  _ArcPainter({
+    required this.spin,
+    required this.fill,
+    required this.busy,
+    required this.off,
+    required this.on,
+  }) : super(repaint: Listenable.merge([spin, fill]));
+
+  static const _stroke = 8.0;
+
+  final Animation<double> spin, fill;
+  final bool busy;
+  final Color off, on;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(_stroke / 2 + 1);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _stroke
+      ..strokeCap = StrokeCap.round
+      ..color = off;
+    canvas.drawOval(rect, paint);
+    const turn = 2 * math.pi;
+    final sweep = busy ? turn * .26 : turn * fill.value;
+    if (sweep == 0) return;
+    canvas.drawArc(
+      rect,
+      (busy ? spin.value * turn : 0) - math.pi / 2,
+      sweep,
+      false,
+      paint..color = on,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArcPainter old) =>
+      old.busy != busy || old.off != off || old.on != on;
 }
 
 /// Calls [onSecond] while the widget is on a visible page and [ticking].
@@ -276,7 +398,8 @@ class _SessionClockState extends State<SessionClock>
   }
 }
 
-/// A column chart on a fixed dot grid. The newest sample is on the right.
+/// Recent speed as columns of dots, or a smooth line in Material You. The newest
+/// sample is on the right.
 class DotChart extends StatelessWidget {
   const DotChart({super.key, required this.samples});
 
@@ -290,15 +413,19 @@ class DotChart extends StatelessWidget {
   final List<int> samples;
 
   /// Lit dots per column, left to right.
-  static List<int> levels(List<int> samples) {
+  static List<int> levels(List<int> samples) => [
+    for (final value in fractions(samples)) (value * rows).ceil(),
+  ];
+
+  /// Each column's share of the recent peak, left to right.
+  static List<double> fractions(List<int> samples) {
     final recent = samples.length > columns
         ? samples.sublist(samples.length - columns)
         : samples;
     final peak = recent.fold(_minimumPeak, math.max);
     return [
       for (var index = recent.length; index < columns; index++) 0,
-      for (final sample in recent)
-        sample <= 0 ? 0 : (sample / peak * rows).ceil(),
+      for (final sample in recent) math.max(0, sample) / peak,
     ];
   }
 
@@ -309,21 +436,23 @@ class DotChart extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: columns / rows,
         child: CustomPaint(
-          painter: _DotGridPainter(
-            columns: columns,
-            rows: rows,
-            lit: (x, y, levels) => rows - y <= levels[x],
-            levels: levels(samples),
-            on: palette.foreground,
-            off: palette.border,
-          ),
+          painter: AppStyle.current.material
+              ? _LinePainter(values: fractions(samples), color: palette.primary)
+              : _DotGridPainter(
+                  columns: columns,
+                  rows: rows,
+                  lit: (x, y, levels) => rows - y <= levels[x],
+                  levels: levels(samples),
+                  on: palette.foreground,
+                  off: palette.border,
+                ),
         ),
       ),
     );
   }
 }
 
-/// A single row of dots, lit up to [value].
+/// A single row of dots lit up to [value], or a rounded bar in Material You.
 class DotProgress extends StatelessWidget {
   const DotProgress({
     super.key,
@@ -350,6 +479,17 @@ class DotProgress extends StatelessWidget {
         width: double.infinity,
         child: LayoutBuilder(
           builder: (context, constraints) {
+            if (AppStyle.current.material) {
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: value.clamp(0, 1).toDouble(),
+                  minHeight: 8,
+                  color: warning ? palette.restarting : palette.primary,
+                  backgroundColor: palette.borderStrong,
+                ),
+              );
+            }
             final dots = math.max(1, constraints.maxWidth ~/ _pitch);
             return CustomPaint(
               painter: _DotGridPainter(
@@ -366,6 +506,50 @@ class DotProgress extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LinePainter extends CustomPainter {
+  const _LinePainter({required this.values, required this.color});
+
+  final List<double> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const inset = 1.5;
+    final step = size.width / (values.length - 1);
+    Offset at(int index) => Offset(
+      index * step,
+      size.height - inset - values[index] * (size.height - 2 * inset),
+    );
+    final line = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var index = 1; index < values.length; index++) {
+      final from = at(index - 1), to = at(index);
+      final middle = (from.dx + to.dx) / 2;
+      line.cubicTo(middle, from.dy, middle, to.dy, to.dx, to.dy);
+    }
+    canvas
+      ..drawPath(
+        Path.from(line)
+          ..lineTo(size.width, size.height)
+          ..lineTo(0, size.height)
+          ..close(),
+        Paint()..color = color.withValues(alpha: .18),
+      )
+      ..drawPath(
+        line,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) =>
+      old.color != color || !listEquals(old.values, values);
 }
 
 class _DotGridPainter extends CustomPainter {

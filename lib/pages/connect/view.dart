@@ -12,6 +12,7 @@ import 'package:onexray/pages/shared/widgets/responsive_content.dart';
 import 'package:onexray/pages/shared/widgets/page_empty_state.dart';
 import 'package:onexray/pages/connect/dot_widgets.dart';
 import 'package:onexray/pages/connect/home_cards.dart';
+import 'package:onexray/pages/connect/new_year.dart';
 import 'package:onexray/pages/connect/runtime_observatory.dart';
 import 'package:onexray/service/connect/coordinator.dart';
 import 'package:onexray/service/connect/failure.dart';
@@ -55,7 +56,11 @@ class ConnectView extends StatelessWidget {
     this.measuringLatency = false,
     this.onMeasureLatency,
     required this.onMethod,
+    this.festive = false,
   });
+
+  /// Shows the New Year garland, hat and sparks.
+  final bool festive;
   final ConnectionView view;
   final Widget Function(bool desktop)? trafficBuilder;
   final bool hasServers;
@@ -306,38 +311,58 @@ class ConnectView extends StatelessWidget {
         ),
       ),
     );
+    final gutter = mobile ? 16.0 : 28.0;
     return SingleChildScrollView(
       key: const ValueKey('connection-single-column'),
-      padding: EdgeInsets.fromLTRB(mobile ? 16 : 28, 16, mobile ? 16 : 28, 28),
-      child: ResponsiveContent(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _status(context),
-            if (fallbackMessage != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Semantics(
-                  liveRegion: true,
-                  child: ShadAlert(
-                    icon: const Icon(LucideIcons.info, size: 18),
-                    description: Text(fallbackMessage!),
+      padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 28),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ResponsiveContent(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _status(context),
+                if (fallbackMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: ShadAlert(
+                        icon: const Icon(LucideIcons.info, size: 18),
+                        description: Text(fallbackMessage!),
+                      ),
+                    ),
                   ),
-                ),
+                const SizedBox(height: 16),
+                // Without a server list the plan itself holds the target choice.
+                if (homeServers.isEmpty) ...[
+                  plan,
+                  const SizedBox(height: 16),
+                  _details(context, session),
+                ] else ...[
+                  _details(context, session),
+                  const SizedBox(height: 16),
+                  plan,
+                ],
+              ],
+            ),
+          ),
+          // Hangs over the page padding and the edge of the first card.
+          if (festive)
+            Positioned(
+              top: -16,
+              left: -gutter,
+              right: -gutter,
+              child: Garland(
+                state: _busy
+                    ? GarlandState.running
+                    : view.phase == ConnectionPhase.connected
+                    ? GarlandState.on
+                    : GarlandState.off,
               ),
-            const SizedBox(height: 16),
-            // Without a server list the plan itself holds the target choice.
-            if (homeServers.isEmpty) ...[
-              plan,
-              const SizedBox(height: 16),
-              _details(context, session),
-            ] else ...[
-              _details(context, session),
-              const SizedBox(height: 16),
-              plan,
-            ],
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -471,7 +496,9 @@ class ConnectView extends StatelessWidget {
       _proxy ? l.desktopLocalProxy : l.prototypeSystemVpn,
       style: AppTypography.badge.copyWith(color: palette.mutedForeground),
     );
-    final button = HomeConnectButton(
+    HomeConnectButton button(Color surface) => HomeConnectButton(
+      festive: festive,
+      surface: surface,
       label: action,
       connected: connected,
       failed: failed,
@@ -503,7 +530,7 @@ class ConnectView extends StatelessWidget {
                   children: [
                     mode,
                     const SizedBox(height: 18),
-                    button,
+                    button(palette.card),
                     const SizedBox(height: 22),
                     clock(56),
                     const SizedBox(height: 16),
@@ -542,7 +569,10 @@ class ConnectView extends StatelessWidget {
                     color: palette.popover,
                     child: Padding(
                       padding: const EdgeInsets.all(28),
-                      child: Center(widthFactor: 1, child: button),
+                      child: Center(
+                        widthFactor: 1,
+                        child: button(palette.popover),
+                      ),
                     ),
                   ),
                 ],
@@ -714,7 +744,7 @@ class _TrafficReadoutState extends State<TrafficReadout>
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: palette.popover,
-        border: Border.all(color: palette.border),
+        border: Border.all(color: palette.cardBorder),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(

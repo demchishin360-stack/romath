@@ -62,6 +62,8 @@ void main() {
               : RouterPath.connect,
         );
         expect(storage.boolReads, [
+          'app2.systemAccent',
+          'app2.decorations',
           'app2.privacyAccepted',
           if (scenario.privacy) 'app2.firstRun',
         ]);

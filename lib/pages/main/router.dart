@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/main/url.dart';
 import 'package:onexray/pages/main/desktop_window.dart';
+import 'package:onexray/pages/theme/style.dart';
 import 'package:onexray/pages/theme/theme.dart';
 import 'package:onexray/pages/theme/layout.dart';
 import 'package:onexray/pages/theme/motion.dart';
@@ -20,7 +21,11 @@ class GoRouteApp extends StatelessWidget {
     return BlocProvider(
       create: (_) => AppEventBus(),
       child: BlocBuilder<AppEventBus, AppEventBusState>(
-        builder: (context, state) => _buildApp(context, state),
+        builder: (context, state) => AppStyleScope(
+          style: AppStyle.of(state),
+          onResume: context.read<AppEventBus>().refreshDeviceAccent,
+          child: Builder(builder: (context) => _buildApp(context, state)),
+        ),
       ),
     );
   }

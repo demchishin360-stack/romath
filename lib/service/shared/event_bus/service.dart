@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:onexray/core/constants/preferences.dart';
+import 'package:onexray/core/system_accent.dart';
 import 'package:onexray/service/settings/app_update/service.dart';
 import 'package:onexray/service/servers/sort.dart';
 import 'package:onexray/service/shared/event_bus/enum.dart';
@@ -24,6 +25,11 @@ class AppEventBus extends Cubit<AppEventBusState> {
     final themeCode = await PreferencesKey().readThemeCode();
     final languageCode = await PreferencesKey().readLanguageCode();
     final serverSort = await PreferencesKey().readServerSort();
+    final design = await PreferencesKey().readDesign();
+    final accent = await PreferencesKey().readAccent();
+    final systemAccent = await PreferencesKey().readSystemAccent();
+    final decorations = await PreferencesKey().readDecorations();
+    final deviceAccent = await SystemAccent.read();
     if (!_isActive) {
       return;
     }
@@ -32,6 +38,11 @@ class AppEventBus extends Cubit<AppEventBusState> {
         themeCode: ThemeCode.fromString(themeCode),
         languageCode: LanguageCode.fromString(languageCode),
         serverSort: ServerSortOrder.fromString(serverSort),
+        design: AppDesign.fromString(design),
+        accent: AccentCode.fromString(accent),
+        systemAccent: systemAccent,
+        deviceAccent: deviceAccent,
+        decorations: decorations,
       ),
     );
     await AppleWidgetService().setLanguage(state.languageCode.name);
@@ -101,6 +112,36 @@ class AppEventBus extends Cubit<AppEventBusState> {
       return;
     }
     emit(state.copyWith(themeCode: value));
+  }
+
+  Future<void> updateDesign(AppDesign value) async {
+    await PreferencesKey().saveDesign(value.name);
+    emit(state.copyWith(design: value));
+  }
+
+  /// Choosing a preset stops following the system accent.
+  Future<void> updateAccent(AccentCode value) async {
+    await PreferencesKey().saveAccent(value.name);
+    await PreferencesKey().saveSystemAccent(false);
+    emit(state.copyWith(accent: value, systemAccent: false));
+  }
+
+  Future<void> updateSystemAccent(bool value) async {
+    await PreferencesKey().saveSystemAccent(value);
+    emit(state.copyWith(systemAccent: value));
+  }
+
+  Future<void> updateDecorations(bool value) async {
+    await PreferencesKey().saveDecorations(value);
+    emit(state.copyWith(decorations: value));
+  }
+
+  /// The wallpaper or Windows accent can change while the App is in background.
+  Future<void> refreshDeviceAccent() async {
+    final value = await SystemAccent.read();
+    if (value != null && value != state.deviceAccent) {
+      emit(state.copyWith(deviceAccent: value));
+    }
   }
 
   Future<void> updateLanguageCode(LanguageCode value) async {

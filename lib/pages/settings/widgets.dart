@@ -79,8 +79,6 @@ class SettingsThemeOptions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.themePageTitle, style: AppTypography.rowValue),
-        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,

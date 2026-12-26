@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/layout.dart';
+import 'package:onexray/pages/theme/style.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 class SectionView extends StatelessWidget {
@@ -47,7 +48,7 @@ class SectionView extends StatelessWidget {
             ShadCard(
               width: double.infinity,
               padding: EdgeInsets.zero,
-              radius: const BorderRadius.all(Radius.circular(AppRadii.card)),
+              radius: BorderRadius.circular(AppStyle.current.cardRadius),
               shadows: const [],
               clipBehavior: Clip.antiAlias,
               child: Material(
