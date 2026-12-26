@@ -75,6 +75,7 @@ class TrafficWidgetProvider : HomeWidgetProvider() {
         private var connectedAt = 0L
         /** The last drawn look uses the dot face. */
         private var dots = true
+        private var ringDots = SecondRing.circle
 
         /** The app process asks :native to draw the new look. */
         fun requestRefresh(context: Context) {
@@ -98,10 +99,16 @@ class TrafficWidgetProvider : HomeWidgetProvider() {
             if (sameState) {
                 // Every second: only the numbers, without sending the pictures.
                 for (id in big) manager.partiallyUpdateAppWidget(id,
-                    RemoteViews(context.packageName, bigLayout()).apply { setRates(context, manager, id) })
+                    RemoteViews(context.packageName, bigLayout()).apply {
+                        setRates(context, manager, id)
+                        if (dots) setSeconds()
+                    })
                 val small = ids(context, manager, SmallWidgetProvider::class.java)
                 if (dots && small.isNotEmpty()) manager.partiallyUpdateAppWidget(small,
-                    RemoteViews(context.packageName, R.layout.widget_small_dot).apply { setClock(context) })
+                    RemoteViews(context.packageName, R.layout.widget_small_dot).apply {
+                        setClock(context)
+                        setSeconds()
+                    })
                 return
             }
             render(context, manager, big)
@@ -179,6 +186,14 @@ class TrafficWidgetProvider : HomeWidgetProvider() {
             manager.updateAppWidget(ids, views)
         }
 
+        /** The ring counts the current minute in red. */
+        private fun RemoteViews.setSeconds() {
+            val red = if (status != VpnStatus.CONNECTED) 0
+                else SecondRing.red((SystemClock.elapsedRealtime() - connectedAt) / 1000)
+            if (red > 0) setImageViewBitmap(R.id.widget_seconds, SecondRing.draw(ringDots, red))
+            setViewVisibility(R.id.widget_seconds, if (red > 0) View.VISIBLE else View.GONE)
+        }
+
         /** The dot face cannot tick by itself; samples come every second. */
         private fun RemoteViews.setClock(context: Context) {
             val seconds = (SystemClock.elapsedRealtime() - connectedAt) / 1000
@@ -235,6 +250,11 @@ class TrafficWidgetProvider : HomeWidgetProvider() {
                     busy -> "wait"
                     else -> "off"
                 })
+            }
+            if (dots) {
+                ringDots = look?.dots ?: SecondRing.circle
+                look?.color(context, this, R.id.widget_seconds, "setColorFilter", "alarm")
+                setSeconds()
             }
             setContentDescription(R.id.traffic_action, context.getString(when {
                 busy -> statusLabel()

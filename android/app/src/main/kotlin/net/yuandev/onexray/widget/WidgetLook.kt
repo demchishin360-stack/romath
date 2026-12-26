@@ -7,7 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.widget.RemoteViews
-import com.elvishew.xlog.XLog
+import android.util.Log
 import org.json.JSONObject
 import java.io.File
 
@@ -19,6 +19,8 @@ class WidgetLook private constructor(
     private val folder: File,
     private val name: String,
     val material: Boolean,
+    /** Where the ring shape has its 60 dots, as x, y pairs in a 216 square. */
+    val dots: FloatArray?,
     private val light: JSONObject,
     private val dark: JSONObject,
 ) {
@@ -58,10 +60,13 @@ class WidgetLook private constructor(
                 val json = JSONObject(file.readText())
                 WidgetLook(
                     folder, json.getString("name"), json.getBoolean("material"),
+                    json.optJSONArray("dots")?.let { list ->
+                        FloatArray(list.length()) { list.getDouble(it).toFloat() }
+                    },
                     json.getJSONObject("light"), json.getJSONObject("dark"),
                 )
             } catch (error: Exception) {
-                XLog.w("Read widget look failed", error)
+                Log.w("WidgetLook", "Read widget look failed", error)
                 null
             }
         }

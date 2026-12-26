@@ -56,7 +56,15 @@ void main() {
           File('${folder.path}/look.json').readAsStringSync(),
         ) as Map<String, dynamic>;
         expect(json['material'], preset.style.material);
-        expect((json['dark'] as Map).keys, {'back', 'ink', 'dim', 'on', 'off'});
+        expect((json['dark'] as Map).keys, {
+          'back',
+          'ink',
+          'dim',
+          'on',
+          'off',
+          'alarm',
+        });
+        expect(json['dots'], hasLength(120));
         final pictures = folder
             .listSync()
             .whereType<File>()

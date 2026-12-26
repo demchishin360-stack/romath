@@ -157,6 +157,11 @@ class TrafficWidgetLayoutTest {
         assertTrue(clock.contentDescription.matches(Regex("00:00:\\d\\d")))
     }
 
+    @Test fun theRingCountsAMinuteAndStartsOver() {
+        assertEquals(listOf(0, 1, 59, 60, 1),
+            listOf(0L, 1L, 59L, 60L, 61L).map(SecondRing::red))
+    }
+
     @Test fun smallWidgetShowsTheButtonAndTheTime() {
         val context = RuntimeEnvironment.getApplication()
         val manager = shadowOf(AppWidgetManager.getInstance(context))

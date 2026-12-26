@@ -32,7 +32,7 @@ class HomeArt {
   static const _backScale = 1.5;
 
   /// Bump when the drawing changes.
-  static const _version = 1;
+  static const _version = 2;
 
   final Future<Directory> Function() _directory;
   Future<void> _tail = Future.value();
@@ -109,11 +109,23 @@ class HomeArt {
         'dim': palette.mutedForeground.toARGB32(),
         'on': palette.primary.toARGB32(),
         'off': palette.borderStrong.toARGB32(),
+        'alarm': palette.restarting.toARGB32(),
       };
     }
     final draft = File('${index.path}.new');
     await draft.writeAsString(
-      jsonEncode({'name': name, 'material': style.material, ...sides}),
+      jsonEncode({
+        'name': name,
+        'material': style.material,
+        // The widget lights these over the ring, one a second.
+        'dots': [
+          for (final dot in ShapeGeometry.of(style.shape).secondDots) ...[
+            dot.dx + ShapeGeometry.extent / 2,
+            dot.dy + ShapeGeometry.extent / 2,
+          ],
+        ],
+        ...sides,
+      }),
       flush: true,
     );
     await draft.rename(index.path);

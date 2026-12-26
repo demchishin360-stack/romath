@@ -123,6 +123,15 @@
                 android:importantForAccessibility="no"
                 android:scaleType="fitCenter"
                 android:src="@drawable/widget_ring_off" />
+            <!-- The seconds of the current minute, over the ring. -->
+            <ImageView
+                android:id="@+id/widget_seconds"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:tint="@color/widget_alarm"
+                android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
 </FrameLayout>

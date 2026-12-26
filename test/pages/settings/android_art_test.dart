@@ -102,7 +102,7 @@ void main() {
 
   Map<String, String> widgets() {
     const extent = ShapeGeometry.extent;
-    final dots = ShapeGeometry.of(ButtonShape.circle).dots;
+    final dots = ShapeGeometry.of(ButtonShape.circle).secondDots;
     // Lucide's power sign, 24 units wide, drawn 64 wide around the middle.
     const power =
         '    <group android:scaleX="2.667" android:scaleY="2.667" '
@@ -124,8 +124,8 @@ void main() {
       return vector(
         extent,
         extent,
-        (rest.isEmpty ? '' : fill(circles(rest, 4.6), '@color/widget_off')) +
-            (on.isEmpty ? '' : fill(circles(on, 4.6), color)) +
+        (rest.isEmpty ? '' : fill(circles(rest, 3.6), '@color/widget_off')) +
+            (on.isEmpty ? '' : fill(circles(on, 3.6), color)) +
             power,
       );
     }
@@ -134,7 +134,7 @@ void main() {
     return {
       'drawable/widget_ring_off.xml': ring((_) => false, ''),
       'drawable/widget_ring_wait.xml': ring(
-        (i) => i > 8 && i <= 15,
+        (i) => i > 11 && i <= 20,
         '@color/widget_alarm',
       ),
       'drawable/widget_ring_on.xml': ring((_) => true, '@color/widget_ink'),

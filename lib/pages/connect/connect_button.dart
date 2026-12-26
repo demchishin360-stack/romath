@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/pages/connect/decorations.dart';
+import 'package:onexray/pages/connect/dot_widgets.dart' show SecondTicker;
 import 'package:onexray/pages/connect/new_year.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/font.dart';
@@ -25,6 +26,7 @@ class HomeConnectButton extends StatelessWidget {
     this.trouble = false,
     this.decoration,
     this.surface = Colors.transparent,
+    this.startedAt,
   });
 
   final String label;
@@ -37,6 +39,9 @@ class HomeConnectButton extends StatelessWidget {
 
   /// The color behind the button.
   final Color surface;
+
+  /// When the session began; the ring counts its seconds.
+  final DateTime? startedAt;
 
   static const diameter = ShapeGeometry.extent;
 
@@ -73,6 +78,7 @@ class HomeConnectButton extends StatelessWidget {
         trouble: trouble,
         decoration: decoration,
         surface: surface,
+        startedAt: startedAt,
         child: FilledButton(
           onPressed: onPressed,
           style: ButtonStyle(
@@ -124,6 +130,7 @@ class ConnectMark extends StatefulWidget {
     this.trouble = false,
     this.decoration,
     this.surface = Colors.transparent,
+    this.startedAt,
     this.child,
   });
 
@@ -131,14 +138,20 @@ class ConnectMark extends StatefulWidget {
   final bool connected, failed, busy, trouble;
   final DecorationKind? decoration;
   final Color surface;
+  final DateTime? startedAt;
   final Widget? child;
+
+  /// Red dots after [seconds] of a session: one more each second, the whole
+  /// ring at the end of a minute, then it starts over.
+  static int redDots(int seconds) =>
+      seconds <= 0 ? 0 : (seconds - 1) % ShapeGeometry.secondDotCount + 1;
 
   @override
   State<ConnectMark> createState() => _ConnectMarkState();
 }
 
 class _ConnectMarkState extends State<ConnectMark>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, SecondTicker<ConnectMark> {
   late final _spin = AnimationController(vsync: this);
   late final _fill = AnimationController(
     vsync: this,
@@ -151,6 +164,18 @@ class _ConnectMarkState extends State<ConnectMark>
   );
 
   AppStyle get _style => widget.style ?? AppStyle.current;
+
+  /// Only the dotted ring of a working session counts seconds.
+  @override
+  bool get ticking =>
+      widget.startedAt != null &&
+      widget.connected &&
+      !widget.busy &&
+      !widget.trouble &&
+      !_style.material;
+
+  @override
+  void onSecond() => setState(() {});
 
   @override
   void didChangeDependencies() {
@@ -217,6 +242,9 @@ class _ConnectMarkState extends State<ConnectMark>
     final palette = AppPalette.of(style, brightness);
     final dark = brightness == Brightness.dark;
     final decoration = widget.decoration;
+    final seconds = ticking
+        ? DateTime.now().difference(widget.startedAt!).inSeconds
+        : 0;
     return SizedBox.square(
       dimension: ShapeGeometry.extent,
       child: Stack(
@@ -230,6 +258,7 @@ class _ConnectMarkState extends State<ConnectMark>
               busy: widget.busy,
               trouble: widget.trouble && !widget.busy,
               still: AppMotion.reducedOf(context),
+              red: ConnectMark.redDots(seconds),
               style: style,
               off: widget.failed ? palette.destructive : palette.borderStrong,
               on: palette.primary,
@@ -312,18 +341,22 @@ class _MarkPainter extends CustomPainter {
     required this.trouble,
     required this.still,
     required this.style,
+    this.red = 0,
     required this.off,
     required this.on,
     required this.alarm,
     required this.disc,
   }) : super(repaint: Listenable.merge([spin, fill]));
 
-  static const _radius = 4.6;
-  static const _tail = 10;
+  static const _radius = 3.6;
+  static const _tail = 14;
   static const _stroke = 8.0;
 
   final Animation<double> spin, fill;
   final bool busy, trouble, still;
+
+  /// Dots from the top that count the current minute.
+  final int red;
   final AppStyle style;
   final Color off, on, alarm;
   final Color? disc;
@@ -348,10 +381,10 @@ class _MarkPainter extends CustomPainter {
   }
 
   void _paintDots(Canvas canvas, ShapeGeometry geometry) {
-    const count = ShapeGeometry.dotCount;
+    const count = ShapeGeometry.secondDotCount;
     final head = spin.value * count;
     final paint = Paint();
-    for (final (index, dot) in geometry.dots.indexed) {
+    for (final (index, dot) in geometry.secondDots.indexed) {
       if (busy) {
         paint.color = switch (style.animation) {
           ConnectAnimation.run => () {
@@ -371,10 +404,14 @@ class _MarkPainter extends CustomPainter {
             _wave(spin.value + const [.11, .69, .39, .89, 0][index % 5]),
           )!,
         };
-      } else if (trouble && index >= 15 && index < 30) {
+      } else if (trouble && index >= 20 && index < 40) {
         paint.color = Color.lerp(off, alarm, _alarmLight)!;
       } else {
-        paint.color = index < fill.value * count ? on : off;
+        paint.color = index < red
+            ? alarm
+            : index < fill.value * count
+            ? on
+            : off;
       }
       canvas.drawCircle(dot, _radius, paint);
     }
@@ -436,6 +473,7 @@ class _MarkPainter extends CustomPainter {
       old.busy != busy ||
       old.trouble != trouble ||
       old.still != still ||
+      old.red != red ||
       old.style != style ||
       old.off != off ||
       old.on != on ||

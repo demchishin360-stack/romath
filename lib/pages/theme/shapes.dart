@@ -6,10 +6,13 @@ import 'package:onexray/service/shared/event_bus/look.dart';
 /// Geometry of a connection button shape around the origin, sized for the
 /// 216 px button.
 class ShapeGeometry {
-  ShapeGeometry._(this.dots, this._outline);
+  ShapeGeometry._(this.dots, this.secondDots, this._outline);
 
   static const extent = 216.0;
   static const dotCount = 44;
+
+  /// The connection ring has a dot for every second of a minute.
+  static const secondDotCount = 60;
   static const _samples = 880;
   static const _diameter = 202.8;
 
@@ -20,6 +23,9 @@ class ShapeGeometry {
 
   /// Evenly spaced along the outline, clockwise from the top.
   final List<Offset> dots;
+
+  /// The same outline divided into [secondDotCount] dots.
+  final List<Offset> secondDots;
   final List<Offset> _outline;
 
   static Offset _point(ButtonShape shape, double t) {
@@ -54,16 +60,20 @@ class ShapeGeometry {
     for (var i = 1; i < points.length; i++) {
       lengths.add(lengths.last + (points[i] - points[i - 1]).distance);
     }
-    final dots = <Offset>[];
-    var cursor = 0;
-    for (var i = 0; i < dotCount; i++) {
-      final target = lengths.last * i / dotCount;
-      while (lengths[cursor] < target) {
-        cursor++;
+    List<Offset> spread(int count) {
+      final dots = <Offset>[];
+      var cursor = 0;
+      for (var i = 0; i < count; i++) {
+        final target = lengths.last * i / count;
+        while (lengths[cursor] < target) {
+          cursor++;
+        }
+        dots.add(points[cursor]);
       }
-      dots.add(points[cursor]);
+      return dots;
     }
-    return ShapeGeometry._(dots, [
+
+    return ShapeGeometry._(spread(dotCount), spread(secondDotCount), [
       for (var i = 0; i < _samples; i += 4) points[i],
     ]);
   }

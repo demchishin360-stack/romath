@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:onexray/pages/connect/connect_button.dart';
 import 'package:onexray/pages/connect/dot_widgets.dart';
 import 'package:onexray/pages/theme/theme.dart';
 
@@ -47,6 +48,13 @@ void main() {
     // A paused page leaves no periodic timer; the test would fail otherwise.
     await tester.pump(const Duration(seconds: 5));
     expect(tester.takeException(), isNull);
+  });
+
+  test('the ring turns red a dot a second and starts over each minute', () {
+    expect(
+      [0, 1, 30, 59, 60, 61, 120, 121].map(ConnectMark.redDots),
+      [0, 1, 30, 59, 60, 1, 60, 1],
+    );
   });
 
   testWidgets('the ring settles after connecting and reacts to taps', (

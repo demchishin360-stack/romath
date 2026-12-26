@@ -599,6 +599,7 @@ class ConnectView extends StatelessWidget {
       failed: failed,
       busy: _busy,
       trouble: blocked,
+      startedAt: connected ? view.runtime?.startedAt : null,
       onPressed:
           view.phase == ConnectionPhase.disconnecting ||
               (pendingChange != null && !view.busy)
