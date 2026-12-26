@@ -111,6 +111,22 @@ void main() {
     });
   });
 
+  test('a foreign address does not hide a Russian phone', () async {
+    for (final (locale, expected) in const [
+      (Locale('ru', 'RU'), 'RU'),
+      (Locale('ru'), 'RU'),
+      (Locale('en', 'US'), 'US'),
+    ]) {
+      final service = _SetupService()..suggestedRegion = 'US';
+      final controller = SetupController(service: service, locale: locale);
+      addTearDown(controller.close);
+      await _idle(controller);
+      await controller.prepare();
+      await pumpEventQueue();
+      expect(controller.state.regions, [expected]);
+    }
+  });
+
   test('an unknown region is never guessed', () async {
     final service = _SetupService()
       ..step = SetupStep.configuration

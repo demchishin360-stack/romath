@@ -59,6 +59,7 @@ class SetupController extends PageCubit<SetupPageState> {
   SetupController({
     SetupService? service,
     Future<List<String>?> Function(BuildContext, List<String>)? chooseApps,
+    this._locale,
   }) : service = service ?? SetupService(),
        _chooseApps = chooseApps ?? _pushApps,
        super(const SetupPageState()) {
@@ -73,6 +74,7 @@ class SetupController extends PageCubit<SetupPageState> {
   }
 
   final SetupService service;
+  final Locale? _locale;
   final Future<List<String>?> Function(BuildContext, List<String>) _chooseApps;
   bool _loaded = false;
 
@@ -106,14 +108,13 @@ class SetupController extends PageCubit<SetupPageState> {
   Future<void> _suggestRegion() async {
     try {
       final codes = await service.regionCodes();
-      // Without an answer the system language is still a fair hint for Russia,
-      // whose banks refuse foreign addresses.
-      final region =
-          await service.suggestRegion() ??
-          (WidgetsBinding.instance.platformDispatcher.locale.languageCode ==
-                  'ru'
-              ? 'RU'
-              : null);
+      // Another VPN may still be on, and the address then names its country.
+      // Russian speakers need their banks direct, so trust the phone there.
+      final locale =
+          _locale ?? WidgetsBinding.instance.platformDispatcher.locale;
+      final region = locale.languageCode == 'ru'
+          ? locale.countryCode ?? 'RU'
+          : await service.suggestRegion();
       if (region != null && codes.contains(region)) {
         emit(state.copyWith(regions: [region]));
       }
