@@ -21,7 +21,7 @@
 
 ## Загрузка
 
-APK для Android (arm64) лежит в разделе [Releases](https://github.com/demchishin360-stack/romath/releases). О новых версиях Romath сообщит сам. Сборки для Windows пока нет.
+Файлы для Android (arm64) и Windows (64-бит) лежат в разделе [Releases](https://github.com/demchishin360-stack/romath/releases). О новых версиях Romath сообщит сам.
 
 ## Сборка
 
