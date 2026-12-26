@@ -29,7 +29,8 @@ class TrafficMonitor(
     private var job: Job? = null
     private var port: Int? = null
     private var registered = false
-    private var latest: TrafficSample? = null
+    var latest: TrafficSample? = null
+        private set
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_ON) sampleWhileVisible()
@@ -93,7 +94,7 @@ class TrafficMonitor(
         }
     }
 
-    private fun readMetrics(port: Int): TrafficSample {
+    fun readMetrics(port: Int): TrafficSample {
         val connection = URL("http://127.0.0.1:$port/debug/vars")
             .openConnection(Proxy.NO_PROXY) as HttpURLConnection
         try {

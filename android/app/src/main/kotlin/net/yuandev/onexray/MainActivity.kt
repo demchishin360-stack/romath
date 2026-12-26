@@ -19,6 +19,7 @@ import net.yuandev.onexray.pigeon.BackupHostApi
 import net.yuandev.onexray.pigeon.BackupApi
 import net.yuandev.onexray.pigeon.FileExportHostApi
 import net.yuandev.onexray.pigeon.FileExportApi
+import net.yuandev.onexray.reminder.ReminderJob
 import net.yuandev.onexray.update.AppUpdateApi
 import net.yuandev.onexray.update.UpdateCheckJob
 import net.yuandev.onexray.vpn.OneVpnService
@@ -39,6 +40,7 @@ class MainActivity : FlutterFragmentActivity() {
         registerVpnStatusReceiver()
         appUpdateApi.onIntent(intent, running = false)
         UpdateCheckJob.schedule(this)
+        ReminderJob.schedule(this)
     }
 
     override fun onNewIntent(intent: Intent) {

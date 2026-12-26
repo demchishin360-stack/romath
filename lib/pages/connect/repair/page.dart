@@ -16,6 +16,7 @@ import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/service/connect/failure.dart';
 import 'package:onexray/service/connect/repair.dart';
 import 'package:onexray/service/connect/repair_host.dart';
+import 'package:onexray/service/journal/achievements.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
 
@@ -35,7 +36,15 @@ class _RepairPageState extends State<RepairPage> {
   @override
   void initState() {
     super.initState();
+    _service.progress.addListener(_changed);
     unawaited(_service.run());
+  }
+
+  void _changed() {
+    final outcome = _service.progress.value.outcome;
+    if (outcome != null && outcome.fixed && outcome != RepairOutcome.healthy) {
+      unawaited(Achievements.instance.reach(Achievement.master, 1));
+    }
   }
 
   @override

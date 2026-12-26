@@ -7,6 +7,7 @@ import 'package:onexray/core/constants/preferences.dart';
 import 'package:onexray/core/db/database/database.dart';
 import 'package:onexray/core/pigeon/constants.dart';
 import 'package:onexray/core/tools/logger.dart';
+import 'package:onexray/service/journal/service.dart';
 import 'package:onexray/service/launch/app_startup.dart';
 import 'package:onexray/service/connect/coordinator.dart';
 import 'package:onexray/service/connect/runtime.dart';
@@ -275,6 +276,7 @@ final class AppDataCleanupService {
     await LocalApiService.instance.clearAfterDataClear();
     await _clearDatabase();
     await _clearRuntimeFiles();
+    await JournalService.clear();
     _coordinator.clearTrafficView();
     AppEventBus.instance.clearPingFailures();
     await _geodata.resetAfterDataClear();

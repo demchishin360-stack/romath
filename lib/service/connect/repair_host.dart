@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:onexray/core/db/database/constants.dart';
 import 'package:onexray/core/db/database/database.dart';
 import 'package:onexray/core/network/client.dart';
-import 'package:onexray/service/advanced/platform_policy.dart';
+import 'package:onexray/service/connect/app_scope.dart';
 import 'package:onexray/service/connect/coordinator.dart';
 import 'package:onexray/service/connect/repair.dart';
 import 'package:onexray/service/connect/runtime.dart';
@@ -183,21 +183,6 @@ class AppRepairHost implements RepairHost {
     return view.runtime?.entries.firstOrNull?.name;
   }
 
-  /// Romath's own requests use the VPN unless the app filter leaves it out.
-  Future<bool> _usesVpn() async {
-    if (connectionPlatform != ConnectionPlatform.android) return true;
-    final policy = (await _coordinator.configuration).policy.toJson();
-    final android = policy['android'] as Map<String, dynamic>;
-    const self = 'app.romath.client';
-    return switch (android['appScope']) {
-      'included' => (android['includedAppPackageNames'] as List).contains(self),
-      'excluded' => !(android['excludedAppPackageNames'] as List).contains(
-        self,
-      ),
-      _ => true,
-    };
-  }
-
   @override
   Future<bool?> sitesOpen() async {
     final open = await _checkSites();
@@ -207,7 +192,7 @@ class AppRepairHost implements RepairHost {
 
   Future<bool?> _checkSites() async {
     final runtime = _coordinator.state.value.runtime;
-    if (!await _usesVpn()) {
+    if (!appUsesVpn(await _coordinator.configuration)) {
       return runtime == null ? null : ConnectionStartupProbe().run(runtime);
     }
     // A new tunnel needs a moment before the first request gets through.

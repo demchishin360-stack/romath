@@ -10,6 +10,7 @@ import 'package:onexray/pages/theme/dot_background.dart';
 import 'package:onexray/pages/theme/font.dart';
 import 'package:onexray/pages/theme/oklch.dart';
 import 'package:onexray/pages/theme/style.dart';
+import 'package:onexray/service/journal/achievements.dart';
 import 'package:onexray/service/shared/event_bus/enum.dart';
 import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:onexray/service/shared/event_bus/service.dart';
@@ -230,6 +231,7 @@ class LookPresets extends StatelessWidget {
         onPressed: () {
           final (design, look, accent) = shuffledLook(state);
           apply((bus) => bus.applyLook(design, look, accent: accent));
+          unawaited(Achievements.instance.count(Achievement.fashion));
         },
       ),
       children: [
@@ -245,13 +247,20 @@ class LookPresets extends StatelessWidget {
                     key: ValueKey('look-${preset.name}'),
                     label: preset.label(l),
                     selected: preset.matches(state),
-                    onTap: () => apply(
-                      (bus) => bus.applyLook(
-                        preset.design,
-                        preset.applyTo(bus.state.look),
-                        accent: preset.accent,
-                      ),
-                    ),
+                    onTap: () {
+                      if (!preset.matches(state)) {
+                        unawaited(
+                          Achievements.instance.count(Achievement.fashion),
+                        );
+                      }
+                      apply(
+                        (bus) => bus.applyLook(
+                          preset.design,
+                          preset.applyTo(bus.state.look),
+                          accent: preset.accent,
+                        ),
+                      );
+                    },
                     child: _PresetPicture(style: preset.style),
                   ),
                 ),

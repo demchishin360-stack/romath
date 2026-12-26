@@ -207,6 +207,20 @@ class PreferencesKey {
 
   Future<void> saveLook(String value) => _prefs.setString(_look, value);
 
+  static const _achievements = "${_namespace}achievements";
+
+  Future<String?> readAchievements() => _prefs.getString(_achievements);
+
+  Future<void> saveAchievements(String value) =>
+      _prefs.setString(_achievements, value);
+
+  static const _serverCountries = "${_namespace}serverCountries";
+
+  Future<String?> readServerCountries() => _prefs.getString(_serverCountries);
+
+  Future<void> saveServerCountries(String value) =>
+      _prefs.setString(_serverCountries, value);
+
   static const _languageCode = "${_namespace}languageCode";
 
   Future<String?> readLanguageCode() async {

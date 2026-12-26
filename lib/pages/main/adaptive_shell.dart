@@ -8,6 +8,7 @@ import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/core/app_update/android_updater.dart';
 import 'package:onexray/core/tools/logger.dart';
 import 'package:onexray/core/tools/platform.dart';
+import 'package:onexray/pages/journal/awards.dart';
 import 'package:onexray/pages/main/navigation.dart';
 import 'package:onexray/pages/main/desktop_window.dart';
 import 'package:onexray/pages/main/menu_actions.dart';
@@ -338,7 +339,7 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
     return DotBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: navigationShell,
+        body: AwardNotice(child: navigationShell),
         bottomNavigationBar:
             navigationShell
                     .shellRouteContext
@@ -589,11 +590,11 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
                       ? MediaQuery.removePadding(
                           context: context,
                           removeTop: true,
-                          child: navigationShell,
+                          child: AwardNotice(child: navigationShell),
                         )
                       // In RTL the content, not the sidebar, is below the native
                       // controls on the physical left. Keep its local top inset.
-                      : navigationShell,
+                      : AwardNotice(child: navigationShell),
                 ),
               ),
             ],

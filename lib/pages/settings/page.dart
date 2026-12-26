@@ -78,6 +78,18 @@ class SettingsPage extends StatelessWidget {
                         AppPageDestination.language,
                       ),
                     ),
+                    SettingRow(
+                      key: const ValueKey('settings-reminders'),
+                      title: l10n.remindersTitle,
+                      leading: const Icon(LucideIcons.bell),
+                      minHeight: rowHeight,
+                      contentPadding: rowPadding,
+                      showChevron: true,
+                      onTap: () => controller.openSetting(
+                        context,
+                        AppPageDestination.reminders,
+                      ),
+                    ),
                     if (controller.showAppIcon)
                       SettingRow(
                         title: l10n.prototypeAppIcon,

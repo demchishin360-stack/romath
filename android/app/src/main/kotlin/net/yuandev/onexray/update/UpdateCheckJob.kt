@@ -17,6 +17,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import net.yuandev.onexray.MainActivity
 import net.yuandev.onexray.R
+import net.yuandev.onexray.reminder.ReminderJob
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.TimeUnit
@@ -71,6 +72,7 @@ class UpdateCheckJob : JobService() {
         }
 
         private fun check(context: Context) {
+            if (!ReminderJob.read(context).updates) return
             val packageName = if (Build.SUPPORTED_ABIS.firstOrNull() == "x86_64") {
                 "Romath-android-x64.apk"
             } else {

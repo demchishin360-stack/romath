@@ -516,6 +516,10 @@ class ConnectionCoordinator with WidgetsBindingObserver {
     }
   }
 
+  /// One reading for callers that count in the background.
+  Future<ConnectionTraffic> sampleTraffic(ConnectionRuntime runtime) =>
+      _readTraffic(runtime);
+
   /// Live sampling never queries native VPN status. A failed HTTP request is
   /// only an unavailable sample, not a disconnection or a reason to reconnect.
   Future<void> refreshTraffic() async {

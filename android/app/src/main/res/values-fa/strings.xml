@@ -27,4 +27,15 @@
     <string name="update_channel_name">به‌روزرسانی‌ها</string>
     <string name="update_notification_title">Romath %1$s منتشر شد</string>
     <string name="update_notification_text">تغییرات را ببینید و به‌روزرسانی کنید</string>
+    <string name="reminder_channel">یادآوری‌ها</string>
+    <string name="reminder_month_channel">خلاصهٔ ماه</string>
+    <string name="reminder_expiry_last">اشتراک شما رو به پایان است</string>
+    <string name="reminder_traffic">ترافیک رو به پایان است</string>
+    <string name="reminder_renew">%1$s: نزد دهندهٔ کلید تمدید کنید</string>
+    <string name="reminder_month">ماه شما آماده است</string>
+    <string name="reminder_month_text">ببینید Romath چقدر همراه شما بود</string>
+    <plurals name="reminder_expiry">
+        <item quantity="one">اشتراک شما %d روز دیگر پایان می‌یابد</item>
+        <item quantity="other">اشتراک شما %d روز دیگر پایان می‌یابد</item>
+    </plurals>
 </resources>

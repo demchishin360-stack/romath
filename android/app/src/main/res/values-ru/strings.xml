@@ -27,4 +27,17 @@
     <string name="update_channel_name">Обновления</string>
     <string name="update_notification_title">Вышло обновление Romath %1$s</string>
     <string name="update_notification_text">Посмотрите, что нового, и обновите</string>
+    <string name="reminder_channel">Напоминания</string>
+    <string name="reminder_month_channel">Итоги месяца</string>
+    <string name="reminder_expiry_last">Подписка вот-вот закончится</string>
+    <string name="reminder_traffic">Трафик заканчивается</string>
+    <string name="reminder_renew">%1$s: продлите у того, кто дал ключ</string>
+    <string name="reminder_month">Ваш месяц готов</string>
+    <string name="reminder_month_text">Посмотрите, сколько вы были с Romath</string>
+    <plurals name="reminder_expiry">
+        <item quantity="one">Подписка закончится через %d день</item>
+        <item quantity="few">Подписка закончится через %d дня</item>
+        <item quantity="many">Подписка закончится через %d дней</item>
+        <item quantity="other">Подписка закончится через %d дня</item>
+    </plurals>
 </resources>

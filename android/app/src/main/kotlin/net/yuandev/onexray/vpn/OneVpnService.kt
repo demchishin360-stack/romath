@@ -131,6 +131,10 @@ class OneVpnService : VpnService() {
         }
     }
 
+    private val usageMonitor by lazy {
+        UsageMonitor(this, scope) { port -> trafficMonitor.readMetrics(port) }
+    }
+
     private fun updateWidget(status: VpnStatus, sample: TrafficSample? = null) {
         try {
             TrafficWidgetProvider.publish(this, status, sample)
@@ -302,6 +306,7 @@ class OneVpnService : VpnService() {
             return false
         }
         startGeneration.incrementAndGet()
+        usageMonitor.stop(trafficMonitor.latest)
         trafficMonitor.stop()
         updateWidget(VpnStatus.DISCONNECTING)
         XLog.d("OneVpnService: stopTun")
@@ -439,7 +444,14 @@ class OneVpnService : VpnService() {
         }
         controller.attach(this)
         configureDNS(tun)
-        runXray(coreInvokeText, establishedTunnel, generation, request.metricsPort, admission)
+        runXray(
+            coreInvokeText,
+            establishedTunnel,
+            generation,
+            request.metricsPort,
+            request.metadataJson,
+            admission,
+        )
     }
 
     private fun configureDNS(tun: TunJson) {
@@ -521,6 +533,7 @@ class OneVpnService : VpnService() {
         establishedTunnel: ParcelFileDescriptor,
         generation: Int,
         metricsPort: String?,
+        metadataJson: String?,
         admission: AndroidTunUidAdmission?,
     ) {
         scope.launch {
@@ -569,6 +582,7 @@ class OneVpnService : VpnService() {
                     XLog.d("OneVpnService: Xray started")
                     running = true
                     sendStatusBroadcast(true)
+                    usageMonitor.start(metricsPort, metadataJson)
                     try {
                         trafficMonitor.start(metricsPort)
                     } catch (error: Exception) {

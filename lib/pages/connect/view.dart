@@ -66,6 +66,7 @@ class ConnectView extends StatelessWidget {
     this.onBlockAds,
     this.trouble = false,
     this.onRepair,
+    this.tiles,
     this.decoration,
     this.pet = false,
     this.onPet,
@@ -82,6 +83,9 @@ class ConnectView extends StatelessWidget {
 
   /// Null when the current choice cannot be repaired automatically.
   final VoidCallback? onRepair;
+
+  /// Ways into the smaller features, below the servers.
+  final Widget? tiles;
 
   /// Item on the button, lights or flags above it, sparks on success.
   final DecorationKind? decoration;
@@ -702,7 +706,7 @@ class ConnectView extends StatelessWidget {
         _proxyEndpoints(context),
       sessionCard,
     ]);
-    if (servers == null) return column([session, ...subscriptions]);
+    if (servers == null) return column([session, ?tiles, ...subscriptions]);
     return LayoutBuilder(
       builder: (context, constraints) => column([
         if (_wide(context, constraints))
@@ -718,6 +722,7 @@ class ConnectView extends StatelessWidget {
           servers,
           session,
         ],
+        ?tiles,
         ...subscriptions,
       ]),
     );

@@ -38,6 +38,12 @@ import 'package:onexray/pages/main/dialog_page.dart';
 import 'package:onexray/pages/main/modal_route_observer.dart';
 import 'package:onexray/pages/connect/repair/page.dart';
 import 'package:onexray/pages/servers/key/page.dart';
+import 'package:onexray/pages/journal/awards.dart';
+import 'package:onexray/pages/journal/friend.dart';
+import 'package:onexray/pages/journal/map.dart';
+import 'package:onexray/pages/journal/month.dart';
+import 'package:onexray/pages/journal/reminders.dart';
+import 'package:onexray/pages/journal/services.dart';
 import 'package:onexray/pages/main/navigation.dart';
 import 'package:onexray/pages/shared/widgets/adaptive_dialog.dart';
 import 'package:onexray/pages/shared/widgets/page_app_bar.dart';
@@ -360,6 +366,12 @@ final _pageRoutes = <_PageRoute>[
     AppPageDestination.routingDataFile,
     (_, state) => _withExtra<int>(state, (id) => GeoDataFilePage(fileId: id)),
   ),
+  _route(AppPageDestination.services, (_, _) => const ServicesPage()),
+  _route(AppPageDestination.serverMap, (_, _) => const ServerMapPage()),
+  _route(AppPageDestination.month, (_, _) => const MonthPage()),
+  _route(AppPageDestination.friend, (_, _) => const FriendPage()),
+  _route(AppPageDestination.awards, (_, _) => const AwardsPage()),
+  _route(AppPageDestination.reminders, (_, _) => const RemindersPage()),
   _route(AppPageDestination.addKey, (_, _) => const AddKeyPage()),
   _route(AppPageDestination.repair, (_, _) => const RepairPage()),
   _route(

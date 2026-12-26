@@ -27,4 +27,15 @@
     <string name="update_channel_name">Updates</string>
     <string name="update_notification_title">Romath %1$s is out</string>
     <string name="update_notification_text">See what is new and update</string>
+    <string name="reminder_channel">Reminders</string>
+    <string name="reminder_month_channel">Month in review</string>
+    <string name="reminder_expiry_last">Your plan ends today or tomorrow</string>
+    <string name="reminder_traffic">Traffic is running out</string>
+    <string name="reminder_renew">%1$s: renew it with whoever gave you the key</string>
+    <string name="reminder_month">Your month is ready</string>
+    <string name="reminder_month_text">See how Romath helped you</string>
+    <plurals name="reminder_expiry">
+        <item quantity="one">Your plan ends in %d day</item>
+        <item quantity="other">Your plan ends in %d days</item>
+    </plurals>
 </resources>

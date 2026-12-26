@@ -27,4 +27,14 @@
     <string name="update_channel_name">更新</string>
     <string name="update_notification_title">Romath %1$s 已发布</string>
     <string name="update_notification_text">查看新内容并更新</string>
+    <string name="reminder_channel">提醒</string>
+    <string name="reminder_month_channel">月度回顾</string>
+    <string name="reminder_expiry_last">套餐即将到期</string>
+    <string name="reminder_traffic">流量即将用完</string>
+    <string name="reminder_renew">%1$s：请向提供密钥的人续费</string>
+    <string name="reminder_month">您的月报已生成</string>
+    <string name="reminder_month_text">看看 Romath 陪伴了您多久</string>
+    <plurals name="reminder_expiry">
+        <item quantity="other">套餐将在 %d 天后到期</item>
+    </plurals>
 </resources>

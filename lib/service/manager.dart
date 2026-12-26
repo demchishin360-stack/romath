@@ -6,6 +6,7 @@ import 'package:onexray/core/pigeon/host_api.dart';
 import 'package:onexray/core/tools/logger.dart';
 import 'package:onexray/core/proxy/host.dart';
 import 'package:onexray/service/advanced/platform_policy.dart';
+import 'package:onexray/service/journal/service.dart';
 import 'package:onexray/service/launch/app_startup.dart';
 import 'package:onexray/service/settings/app_update/service.dart';
 import 'package:onexray/service/advanced/xray/data_update/scheduler.dart';
@@ -107,6 +108,7 @@ abstract final class ServiceManager {
     await _runInit('LocalApiService', LocalApiService.instance.start);
     PingService().startAutomatic();
     (_latencyRefresh ??= ConnectionLatencyRefresh()).start();
+    unawaited(_runInit('JournalService', JournalService.instance.start));
     unawaited(_checkUpdate());
   }
 
@@ -147,6 +149,7 @@ abstract final class ServiceManager {
   static void serviceDispose() {
     unawaited(LocalApiService.instance.stop());
     PingService().stopAutomatic();
+    JournalService.instance.stop();
     _latencyRefresh?.stop();
     _latencyRefresh = null;
     _initFuture = null;

@@ -16,7 +16,11 @@ import 'package:onexray/pages/connect/new_year.dart';
 import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:onexray/pages/connect/update_banner.dart';
 import 'package:onexray/pages/connect/view.dart';
+import 'package:onexray/pages/journal/reminders.dart';
+import 'package:onexray/pages/journal/tiles.dart';
+import 'package:onexray/pages/main/navigation.dart';
 import 'package:onexray/pages/main/page_visibility.dart';
+import 'package:onexray/service/journal/achievements.dart';
 import 'package:onexray/service/shared/event_bus/service.dart';
 import 'package:onexray/service/shared/event_bus/state.dart';
 
@@ -100,6 +104,7 @@ class _ConnectPageState extends State<ConnectPage> {
                   builder: (context, decoration) => Column(
                     children: [
                       const HomeUpdateBanner(),
+                      const HomePlanBanner(),
                       Expanded(
                         child: Stack(
                           fit: StackFit.expand,
@@ -188,6 +193,14 @@ class _ConnectPageState extends State<ConnectPage> {
                                   controller.chooseModeApps(context),
                               onBlockAds: (value) =>
                                   controller.setBlockAds(context, value),
+                              onPet: () => unawaited(
+                                Achievements.instance.count(
+                                  Achievement.catLover,
+                                ),
+                              ),
+                              tiles: HomeTiles(
+                                onOpen: (page) => context.pushScoped(page),
+                              ),
                               trouble: state.sitesBlocked,
                               onRepair: controller.canRepair
                                   ? () => controller.openRepair(context)
