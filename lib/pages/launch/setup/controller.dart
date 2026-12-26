@@ -77,6 +77,7 @@ class SetupController extends PageCubit<SetupPageState> {
   final Locale? _locale;
   final Future<List<String>?> Function(BuildContext, List<String>) _chooseApps;
   bool _loaded = false;
+  Future<void>? _region;
 
   static Future<List<String>?> _pushApps(
     BuildContext context,
@@ -102,7 +103,8 @@ class SetupController extends PageCubit<SetupPageState> {
     if (_loaded) return;
     await service.prepareLocal();
     _loaded = true;
-    unawaited(_suggestRegion());
+    _region = _suggestRegion();
+    unawaited(_region);
   }
 
   Future<void> _suggestRegion() async {
@@ -152,6 +154,8 @@ class SetupController extends PageCubit<SetupPageState> {
   Future<void> finish({required bool connect}) async {
     if (!await prepare()) return;
     await _perform(() async {
+      // Leaving at once must not keep the untouched default, China.
+      await _region?.timeout(const Duration(seconds: 3), onTimeout: () {});
       await service.finish(
         regions: state.regions,
         trafficMode: state.mode == HomeMode.direct

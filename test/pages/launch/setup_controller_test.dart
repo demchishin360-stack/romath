@@ -127,6 +127,20 @@ void main() {
     }
   });
 
+  test('leaving without a key still opens Russian sites directly', () async {
+    final service = _SetupService()..slowRegions = true;
+    final controller = SetupController(
+      service: service,
+      locale: const Locale('ru', 'RU'),
+    );
+    addTearDown(controller.close);
+    await _idle(controller);
+    // The first tap on the screen: nothing was prepared before.
+    await controller.finish(connect: false);
+    expect(service.savedRegions, ['RU']);
+    expect(controller.state.complete, isTrue);
+  });
+
   test('an unknown region is never guessed', () async {
     final service = _SetupService()
       ..step = SetupStep.configuration
@@ -203,6 +217,7 @@ class _SetupService extends SetupService {
   SetupStep step = SetupStep.welcome;
   bool localFailure = false;
   bool saveFailure = false;
+  bool slowRegions = false;
   String? suggestedRegion = 'RU';
   List<String>? savedRegions;
   int preparations = 0;
@@ -225,7 +240,10 @@ class _SetupService extends SetupService {
       ConnectionConfiguration();
 
   @override
-  Future<List<String>> regionCodes() async => ['CN', 'RU', 'US'];
+  Future<List<String>> regionCodes() async {
+    if (slowRegions) await Future<void>.delayed(const Duration(seconds: 1));
+    return ['CN', 'RU', 'US'];
+  }
 
   @override
   Future<String?> suggestRegion() async => suggestedRegion;

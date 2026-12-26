@@ -4,6 +4,7 @@ import 'package:onexray/core/tools/platform.dart';
 import 'package:onexray/service/shared/menu/tray/entry.dart';
 import 'package:tray_manager/tray_manager.dart' as native;
 import 'package:nativeapi/nativeapi.dart' as nativeapi show Size;
+import 'package:path/path.dart' as p;
 
 abstract interface class TrayPlatform {
   void init({
@@ -62,7 +63,10 @@ final class NativeTrayPlatform implements TrayPlatform {
 
   @override
   Future<void> setIcon(String path) async {
-    final image = native.ImageAsset.fromAsset(path);
+    // Bundled pictures are named relative to the assets.
+    final image = p.isAbsolute(path)
+        ? native.Image.fromFile(path)
+        : native.ImageAsset.fromAsset(path);
     if (image == null) throw StateError('Unable to load tray icon: $path');
     final previous = _image;
     _tray!.icon = image;

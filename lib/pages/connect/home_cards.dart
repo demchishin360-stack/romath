@@ -227,8 +227,6 @@ class HomeServersCard extends StatelessWidget {
   final ValueChanged<ServerSelection>? onSelect;
   final VoidCallback? onAll;
 
-  static const _fastLatency = 300;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -379,9 +377,7 @@ class HomeServersCard extends StatelessWidget {
                         style: AppTypography.control.copyWith(
                           color: selected
                               ? palette.onSelectedFill
-                              : latency <= _fastLatency
-                              ? palette.runningText
-                              : palette.restartingText,
+                              : ColorManager.nodeLatency(context, latency),
                         ),
                       ),
                     ],

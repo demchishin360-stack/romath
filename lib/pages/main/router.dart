@@ -6,6 +6,7 @@ import 'package:onexray/core/tools/platform.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/main/url.dart';
 import 'package:onexray/pages/main/desktop_window.dart';
+import 'package:onexray/pages/settings/appearance/desktop_art.dart';
 import 'package:onexray/pages/settings/appearance/home_art.dart';
 import 'package:onexray/pages/theme/style.dart';
 import 'package:onexray/pages/theme/theme.dart';
@@ -26,8 +27,13 @@ class GoRouteApp extends StatelessWidget {
       create: (_) => AppEventBus(),
       child: BlocConsumer<AppEventBus, AppEventBusState>(
         listenWhen: (previous, next) =>
-            AppPlatform.isAndroid && HomeArt.changes(previous, next),
-        listener: (_, state) => unawaited(HomeArt.instance.sync(state)),
+            (AppPlatform.isAndroid || AppPlatform.isWindows) &&
+            HomeArt.changes(previous, next),
+        listener: (_, state) => unawaited(
+          AppPlatform.isWindows
+              ? DesktopArt.instance.sync(state)
+              : HomeArt.instance.sync(state),
+        ),
         builder: (context, state) => AppStyleScope(
           style: AppStyle.of(state),
           onResume: context.read<AppEventBus>().refreshDeviceAccent,

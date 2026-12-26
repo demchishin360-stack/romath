@@ -161,6 +161,7 @@
   "iconTitle": "應用程式圖示",
   "iconFollowLook": "配合外觀",
   "iconHint": "離開 Romath 後更換。部分手機需要重新把圖示放到主畫面。",
+  "iconHintWindows": "Romath 開啟時顯示在工作列。時鐘旁的圖示一律配合外觀。",
   "trafficWidgetManualHint": "請在主畫面的小工具列表中加入 Romath 小工具。",
   "backupAutomatic": "自動備份",
   "backupInterval": "備份週期",

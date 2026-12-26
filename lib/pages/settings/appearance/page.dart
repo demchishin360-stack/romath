@@ -45,7 +45,7 @@ class AppearancePage extends StatelessWidget {
                   LookPreview(decoration: shown),
                   LookPresets(state: state, apply: apply),
                   DecorationSection(state: state, shown: shown, apply: apply),
-                  if (AppPlatform.isAndroid)
+                  if (AppPlatform.isAndroid || AppPlatform.isWindows)
                     LauncherIconSection(state: state, apply: apply),
                   SettingSection(
                     title: l.petTitle,

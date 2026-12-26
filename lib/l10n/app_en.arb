@@ -185,6 +185,7 @@
   "iconTitle": "App icon",
   "iconFollowLook": "Match the look",
   "iconHint": "Changes when you leave Romath. On some phones the icon then has to be put back on the home screen.",
+  "iconHintWindows": "Shown on the taskbar while Romath is open. The icon by the clock always matches the look.",
   "trafficWidgetManualHint": "Add the Romath widget from your launcher's widget picker.",
   "backupAutomatic": "Automatic backup",
   "backupInterval": "Backup interval",

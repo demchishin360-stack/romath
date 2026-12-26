@@ -90,6 +90,8 @@ final class TrayService {
   ConnectionPhase? _lastPhase;
   bool? _lastCanDisconnect;
   String? _trayIcon;
+  ({String on, String off})? _lookIcons;
+  int _lookVersion = 0;
   ConnectionRuntime? _lastRuntime;
 
   bool get _usesProxy =>
@@ -267,9 +269,20 @@ final class TrayService {
     _platform.setMenu(items, (entry) => unawaited(onMenuAction(entry)));
   }
 
+  /// Files drawn for the current look. The same paths may hold new pictures.
+  Future<void> useIcons({required String on, required String off}) async {
+    _lookIcons = (on: on, off: off);
+    _lookVersion++;
+    if (_initialized) await refreshTrayManager();
+  }
+
   Future<void> _setTrayIcon(bool running) async {
     var icon = "";
-    if (AppPlatform.isWindows) {
+    final look = _lookIcons;
+    final version = _lookVersion;
+    if (look != null) {
+      icon = running ? look.on : look.off;
+    } else if (AppPlatform.isWindows) {
       if (running) {
         icon = Assets.icon.trayRunningIco;
       } else {
@@ -286,9 +299,10 @@ final class TrayService {
         icon = Assets.icon.trayNotRunningPng.path;
       }
     }
-    if (_trayIcon != icon) {
+    final shown = '$version:$icon';
+    if (_trayIcon != shown) {
       await _platform.setIcon(icon);
-      _trayIcon = icon;
+      _trayIcon = shown;
     }
   }
 

@@ -110,6 +110,11 @@ final class WindowService {
     _listen();
   }
 
+  /// The taskbar and Alt+Tab icon while the app runs.
+  void setIcon(String path) {
+    if (_isDesktop) Application.instance.setIcon(path);
+  }
+
   /// Window geometry changes on resize and fullscreen transitions, not a timer.
   Future<double?> refreshTitlebarHeight() async {
     if (!_hasSidebarMaterial) return titlebarHeight;

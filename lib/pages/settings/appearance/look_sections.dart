@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:onexray/core/tools/platform.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/connect/connect_button.dart';
 import 'package:onexray/pages/settings/appearance/launcher_icon.dart';
@@ -476,7 +477,7 @@ class LauncherIconSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
           child: Text(
-            l.iconHint,
+            AppPlatform.isWindows ? l.iconHintWindows : l.iconHint,
             style: AppTypography.supporting.copyWith(
               color: palette.mutedForeground,
             ),
