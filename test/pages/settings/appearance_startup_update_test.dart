@@ -492,7 +492,7 @@ void main() {
 
   for (final success in [true, false]) {
     testWidgets(
-      'About credits upstream, hides updates and links its source and launch feedback: $success',
+      'About credits upstream, offers updates and links its source and launch feedback: $success',
       (tester) async {
         final urls = <String>[];
         const channel = MethodChannel('plugins.flutter.io/url_launcher');
@@ -513,7 +513,7 @@ void main() {
           tester.element(find.byType(AboutOneXrayPage)),
         )!;
         expect(find.text(l.aboutSupportDisclaimer), findsOneWidget);
-        expect(find.text(l.prototypeCheckAppUpdates), findsNothing);
+        expect(find.text(l.prototypeCheckAppUpdates), findsOneWidget);
         final row = find.widgetWithText(SettingRow, l.aboutBasedOnOneXray);
         expect(row, findsOneWidget);
         await tester.ensureVisible(row);

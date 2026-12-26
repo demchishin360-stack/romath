@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:onexray/core/app_update/android_updater.dart';
 import 'package:onexray/core/app_update/ed25519.dart';
 import 'package:onexray/core/app_update/windows_installer.dart';
 import 'package:onexray/core/ffi/windows/mode.dart';
@@ -21,12 +22,6 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
-  test('the app never checks upstream releases', () async {
-    expect(AppUpdateService.enabled, isFalse);
-    final result = await AppUpdateService().checkForUpdate();
-    expect(result.status, AppUpdateCheckStatus.upToDate);
-  });
-
   TestWidgetsFlutterBinding.ensureInitialized();
   const launcherChannel = MethodChannel('plugins.flutter.io/url_launcher');
   const editionChannel = BasicMessageChannel<Object?>(
@@ -40,15 +35,11 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const releaseUrl =
-      'https://github.com/YuanDevTeam/OneXray/releases/tag/v26.11.6';
+      'https://github.com/demchishin360-stack/romath/releases/tag/v26.11.6';
   const appcastUrl =
-      'https://github.com/YuanDevTeam/OneXray/releases/download/v26.11.6/appcast.xml';
+      'https://github.com/demchishin360-stack/romath/releases/download/v26.11.6/appcast.xml';
   const windowsInstallerUrl =
-      'https://github.com/YuanDevTeam/OneXray/releases/download/v26.11.6/OneXray-windows-amd64.exe';
-  const appStoreUrl = 'https://apps.apple.com/us/app/onexray/id6745748773';
-  const googlePlayUrl =
-      'https://play.google.com/store/apps/details?id=net.yuandev.onexray';
-  const microsoftStoreUrl = 'https://apps.microsoft.com/detail/9NJ0MVHW215D';
+      'https://github.com/demchishin360-stack/romath/releases/download/v26.11.6/Romath-windows-amd64.exe';
 
   // RFC 8032 test vector #1 public key + signature over fixturePayload.
   const testPublicKeyB64 = '11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=';
@@ -123,7 +114,7 @@ void main() {
         'assets': [
           {'name': 'appcast.xml', 'browser_download_url': appcastUrl},
           {
-            'name': 'OneXray-windows-amd64.exe',
+            'name': 'Romath-windows-amd64.exe',
             'browser_download_url': windowsInstallerUrl,
             'digest': 'sha256:$fixtureSha256',
           },
@@ -167,8 +158,8 @@ void main() {
           WindowsMode.exe,
           false,
           testPublicKeyB64,
-          AppUpdateDestination.appStore,
-          appStoreUrl,
+          AppUpdateDestination.githubRelease,
+          releaseUrl,
         ),
         (
           'macOS ordinary edition (MAS)',
@@ -178,8 +169,8 @@ void main() {
           WindowsMode.exe,
           false,
           testPublicKeyB64,
-          AppUpdateDestination.appStore,
-          appStoreUrl,
+          AppUpdateDestination.githubRelease,
+          releaseUrl,
         ),
         (
           'macOS SE with Sparkle configured',
@@ -211,8 +202,8 @@ void main() {
           WindowsMode.exe,
           false,
           testPublicKeyB64,
-          AppUpdateDestination.googlePlay,
-          googlePlayUrl,
+          AppUpdateDestination.githubRelease,
+          releaseUrl,
         ),
         (
           'Windows MSIX',
@@ -222,8 +213,8 @@ void main() {
           WindowsMode.msix,
           false,
           testPublicKeyB64,
-          AppUpdateDestination.microsoftStore,
-          microsoftStoreUrl,
+          AppUpdateDestination.githubRelease,
+          releaseUrl,
         ),
         (
           'Windows portable ZIP (EXE mode without Inno)',
@@ -302,7 +293,7 @@ void main() {
       expect(adapter.requests.single.method, 'GET');
       expect(
         adapter.requests.single.uri.toString(),
-        'https://api.github.com/repos/YuanDevTeam/OneXray/releases/latest',
+        'https://api.github.com/repos/demchishin360-stack/romath/releases/latest',
       );
       expect(launched, isEmpty);
 
@@ -313,7 +304,7 @@ void main() {
 
   for (final systemExtension in [false, true]) {
     test(
-      'macOS native edition probe selects ${systemExtension ? 'inAppUpdate' : 'App Store'}',
+      'macOS native edition probe selects ${systemExtension ? 'inAppUpdate' : 'GitHub'}',
       () async {
         var editionChecks = 0;
         messenger.setMockDecodedMessageHandler(editionChannel, (_) async {
@@ -344,7 +335,7 @@ void main() {
           result.updateInfo!.destination,
           systemExtension
               ? AppUpdateDestination.inAppUpdate
-              : AppUpdateDestination.appStore,
+              : AppUpdateDestination.githubRelease,
         );
       },
       skip: !Platform.isMacOS,
@@ -433,6 +424,108 @@ void main() {
     await service.installAndRelaunch();
     expect(events, ['disconnect', 'checkDisconnected', 'launch', 'exit']);
     expect(launchedInstaller, session.downloadedInstallerPath);
+  });
+
+  group('Android APK', () {
+    const apkUrl =
+        'https://github.com/demchishin360-stack/romath/releases/download/v26.11.6/Romath-android-arm64.apk';
+    late Directory updatesDir;
+
+    setUp(() async {
+      updatesDir = await Directory.systemTemp.createTemp('romath_apk_update_');
+      adapter.release['assets'] = [
+        {'name': 'appcast.xml', 'browser_download_url': appcastUrl},
+        {
+          'name': 'Romath-android-arm64.apk',
+          'browser_download_url': apkUrl,
+          'digest': 'sha256:$fixtureSha256',
+        },
+      ];
+      adapter.appcastXml = buildAppcast()
+          .replaceAll('windows-x64', 'android-arm64')
+          .replaceAll(windowsInstallerUrl, apkUrl);
+    });
+    tearDown(() => updatesDir.delete(recursive: true));
+
+    AppUpdateService makeService({
+      required Future<bool> Function(String path) install,
+      Abi abi = Abi.androidArm64,
+    }) {
+      final service = AppUpdateService.forTesting(
+        client: client,
+        operatingSystem: 'android',
+        androidUpdater: AndroidAppUpdaterApi(abi: abi),
+        ed25519PublicKey: testPublicKeyB64,
+        updatesDirectoryProvider: () async => updatesDir,
+        installAndroidPackage: install,
+        disconnectBeforeInstall: () async => fail('VPN must stay connected'),
+        exitForUpdate: () async => fail('Android restarts the app itself'),
+        notifyReady: (_) async => fail('The installer opens at once'),
+      );
+      addTearDown(service.dispose);
+      return service;
+    }
+
+    test('downloads only after the user agrees, then opens the installer', () async {
+      final installed = <String>[];
+      final service = makeService(
+        install: (path) async {
+          installed.add(path);
+          return false;
+        },
+      );
+      final info = (await service.checkForUpdate()).updateInfo!;
+      expect(info.destination, AppUpdateDestination.inAppUpdate);
+
+      await service.prepareUpdateInBackground(info);
+      expect(adapter.requests, hasLength(1));
+      expect(
+        AppEventBus.instance.state.appUpdateSession!.stage,
+        AppUpdateStage.available,
+      );
+
+      await service.startUpdate(info);
+      expect(installed.single, endsWith('.apk'));
+      // Declining in the system dialog keeps the verified package for a retry.
+      final session = AppEventBus.instance.state.appUpdateSession!;
+      expect(session.stage, AppUpdateStage.readyToRestart);
+      expect(session.error, isNull);
+      expect(File(installed.single).existsSync(), isTrue);
+    });
+
+    test('never offers a tampered package to the installer', () async {
+      adapter.installerBytes = Uint8List.fromList(
+        List.filled(fixturePayload.length, 7),
+      );
+      final service = makeService(
+        install: (_) async => fail('Unverified package reached the installer'),
+      );
+      final info = (await service.checkForUpdate()).updateInfo!;
+      await service.startUpdate(info);
+      expect(
+        AppEventBus.instance.state.appUpdateSession!.stage,
+        AppUpdateStage.failed,
+      );
+    });
+
+    test('an unsupported processor is sent to the release page', () async {
+      final service = makeService(
+        abi: Abi.androidArm,
+        install: (_) async => false,
+      );
+      final info = (await service.checkForUpdate()).updateInfo!;
+      expect(info.destination, AppUpdateDestination.githubRelease);
+    });
+
+    test('removes the used package once the app is up to date', () async {
+      final old = File('${updatesDir.path}/Romath-26.11.5-android-arm64.apk');
+      await old.writeAsBytes([1]);
+      adapter.release['tag_name'] = 'v26.11.5';
+      final service = makeService(install: (_) async => false);
+      final result = await service.checkForUpdate();
+      expect(result.status, AppUpdateCheckStatus.upToDate);
+      expect(old.existsSync(), isFalse);
+    });
   });
 
   test('Windows Inno EXE rejects tampered download and never reaches readyToRestart', () async {
@@ -564,7 +657,7 @@ void main() {
         innoInstalled: true,
       ),
       ed25519PublicKey: testPublicKeyB64,
-      verifyWindowsInstaller:
+      verifyPackage:
           (
             filePath, {
             required signatureBase64,
@@ -736,7 +829,7 @@ void main() {
         throwsA(isA<StateError>()),
       );
 
-      expect(launched, [microsoftStoreUrl]);
+      expect(launched, [releaseUrl]);
     },
   );
 }
@@ -779,7 +872,7 @@ class _MockAdapter implements HttpClientAdapter {
         },
       );
     }
-    if (url.endsWith('.exe')) {
+    if (url.endsWith('.exe') || url.endsWith('.apk')) {
       // Simulate GitHub's 302 redirect to objects.githubusercontent.com.
       if (options.uri.host == 'github.com') {
         return ResponseBody.fromString(
@@ -787,7 +880,7 @@ class _MockAdapter implements HttpClientAdapter {
           302,
           headers: {
             HttpHeaders.locationHeader: [
-              'https://objects.githubusercontent.com/releases/OneXray-windows-amd64.exe',
+              'https://objects.githubusercontent.com/releases/Romath-windows-amd64.exe',
             ],
           },
         );

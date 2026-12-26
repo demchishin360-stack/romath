@@ -19,6 +19,8 @@ import net.yuandev.onexray.pigeon.BackupHostApi
 import net.yuandev.onexray.pigeon.BackupApi
 import net.yuandev.onexray.pigeon.FileExportHostApi
 import net.yuandev.onexray.pigeon.FileExportApi
+import net.yuandev.onexray.update.AppUpdateApi
+import net.yuandev.onexray.update.UpdateCheckJob
 import net.yuandev.onexray.vpn.OneVpnService
 import net.yuandev.onexray.automation.AutomationApi
 import net.yuandev.onexray.pigeon.AndroidAutomationHostApi
@@ -28,12 +30,20 @@ class MainActivity : FlutterFragmentActivity() {
     private val hostApi = AppHostApi(this)
     private val backupApi = BackupApi(this)
     private val fileExportApi = FileExportApi(this)
+    private val appUpdateApi = AppUpdateApi(this)
     private var vpnStatusReceiver: BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         registerVpnStatusReceiver()
+        appUpdateApi.onIntent(intent, running = false)
+        UpdateCheckJob.schedule(this)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        appUpdateApi.onIntent(intent, running = true)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -43,6 +53,7 @@ class MainActivity : FlutterFragmentActivity() {
         BridgeHostApi.setUp(flutterEngine.dartExecutor, hostApi)
         BackupHostApi.setUp(flutterEngine.dartExecutor, backupApi)
         FileExportHostApi.setUp(flutterEngine.dartExecutor, fileExportApi)
+        appUpdateApi.attach(flutterEngine.dartExecutor.binaryMessenger)
         AndroidAutomationHostApi.setUp(flutterEngine.dartExecutor, AutomationApi(this))
 
         // The wallpaper color Android 12+ derives for Material You.
@@ -97,6 +108,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onDestroy() {
         backupApi.dispose()
         fileExportApi.dispose()
+        appUpdateApi.dispose()
         hostApi.onDestroy()
         // 防御式注销
         vpnStatusReceiver?.let {

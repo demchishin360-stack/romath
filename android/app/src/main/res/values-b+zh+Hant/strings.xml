@@ -23,4 +23,7 @@
     <string name="notification_action_open">開啟</string>
     <string name="notification_vpn_connected">VPN 已連線</string>
     <string name="notification_action_disconnect">中斷連線</string>
+    <string name="update_channel_name">更新</string>
+    <string name="update_notification_title">Romath %1$s 已發布</string>
+    <string name="update_notification_text">查看新內容並更新</string>
 </resources>

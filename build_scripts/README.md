@@ -301,6 +301,22 @@ build jobs together.
   preserves silent winget installs (`skipifsilent`) and relaunches `OneXray.exe`
   after silent in-app updates only when passed `/ONEXRAY_RELAUNCH=1`.
 
+## Romath releases
+
+Romath updates itself from this repository's GitHub releases. A release needs:
+
+1. a tag `vX.Y.Z` greater than the installed version, matching `version` in
+   `pubspec.yaml`, with a larger build number for Android;
+2. `Romath-android-arm64.apk` and `Romath-windows-amd64.exe`, signed with the
+   permanent keys kept outside the repository;
+3. `appcast.xml` from `python build_scripts/local_release.py --tag vX.Y.Z
+   --packages <folder> --seed-file <Ed25519 seed>`;
+4. notes whose first list names the new features: its first three titles become
+   the text of the Android notification.
+
+Upload every file to a draft and publish it last. Phones check about once a day
+and stay silent until both the package and `appcast.xml` are present.
+
 For script checks, run `python -m unittest discover -s tests` from `build_scripts/`.
 Tests simulate external packagers; they do not prove signed installation, VPN,
 upgrade or other-host acceptance. Those remain separate platform checks.

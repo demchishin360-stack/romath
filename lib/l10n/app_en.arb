@@ -374,6 +374,8 @@
   "appUpdateDialogTitle": "New version available",
   "appUpdateCurrentVersion": "Current version",
   "appUpdateLatestVersion": "Latest version",
+  "appUpdateInstall": "Update",
+  "appUpdateSeeNew": "See what is new",
   "appUpdateOpen": "Go to update",
   "appUpdateLater": "Later",
   "appUpdateSkipVersion": "Skip this version",

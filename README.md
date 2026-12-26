@@ -21,7 +21,7 @@
 
 ## Загрузка
 
-Готовых сборок пока нет. Они появятся в разделе [Releases](https://github.com/demchishin360-stack/romath/releases).
+APK для Android (arm64) лежит в разделе [Releases](https://github.com/demchishin360-stack/romath/releases). О новых версиях Romath сообщит сам. Сборки для Windows пока нет.
 
 ## Сборка
 
@@ -45,6 +45,6 @@ Romath is a VPN client for Android and Windows built on Xray-core. It is a clien
 
 It is a modified version of [OneXray](https://github.com/YuanDevTeam/OneXray) 26.12.5 by Yuan Dev Team, changed since 25 December 2026; the commit history lists every change. Romath is not affiliated with the OneXray authors. Please report Romath problems [here](https://github.com/demchishin360-stack/romath/issues), not to them.
 
-No builds are published yet. To build it yourself, see [development setup](./readme/FIRST_RUN.md) and the [build guide](./build_scripts/README.md).
+An Android APK (arm64) is available under [Releases](https://github.com/demchishin360-stack/romath/releases). To build Romath yourself, see [development setup](./readme/FIRST_RUN.md) and the [build guide](./build_scripts/README.md).
 
 Licensed under [GPL-3.0](./LICENSE). The [additional permission](./LICENSE-EXCEPTION) from the OneXray authors covers their code only.

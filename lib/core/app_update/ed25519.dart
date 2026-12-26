@@ -8,7 +8,7 @@ import 'package:crypto/crypto.dart';
 /// Unified Base64-encoded 32-byte Ed25519 public key shared with macOS SE
 /// Sparkle (`SUPublicEDKey` in `macos_se/Runner/Info.plist`).
 const String appUpdateEd25519PublicKey =
-    'XVm6F7BMbbOcFsF4weVlFe+3Tfwrgpc8jDg6gjEHd2c=';
+    'YFhSWyAKJnnFKBmO52cWRktSz49ejEmfyBNE1N/EWuQ=';
 
 /// Pure-Dart RFC 8032 Ed25519 signature verifier matching Sparkle 2's
 /// `ed25519-sparkle` verification byte-for-byte.

@@ -338,6 +338,8 @@
     "appUpdateDialogTitle": "نسخهٔ جدید موجود است",
     "appUpdateCurrentVersion": "نسخهٔ فعلی",
     "appUpdateLatestVersion": "آخرین نسخه",
+    "appUpdateInstall": "به‌روزرسانی",
+    "appUpdateSeeNew": "مشاهدهٔ تغییرات",
     "appUpdateOpen": "رفتن به به‌روزرسانی",
     "appUpdateLater": "بعداً",
     "appUpdateSkipVersion": "نادیده گرفتن این نسخه",

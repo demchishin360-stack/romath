@@ -338,6 +338,8 @@
   "appUpdateDialogTitle": "發現新版本",
   "appUpdateCurrentVersion": "目前版本",
   "appUpdateLatestVersion": "最新版本",
+  "appUpdateInstall": "更新",
+  "appUpdateSeeNew": "查看新內容",
   "appUpdateOpen": "前往更新",
   "appUpdateLater": "稍後",
   "appUpdateSkipVersion": "跳過此版本",

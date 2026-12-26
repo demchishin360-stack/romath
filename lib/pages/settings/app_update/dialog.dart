@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:onexray/core/tools/platform.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/settings/app_update/controller.dart';
 import 'package:onexray/pages/settings/app_update/params.dart';
@@ -42,7 +43,7 @@ class AppUpdateDialog extends StatelessWidget {
                 onSkip: () => controller.skip(context),
                 onUpdate: () => controller.update(context),
                 onRestartToUpdate: () => controller.installAndRelaunch(context),
-                onRetryDownload: controller.retryDownload,
+                onRetryDownload: () => controller.startUpdate(context),
                 onOpenLink: (href) => controller.openLink(context, href),
               );
             },
@@ -158,7 +159,10 @@ class AppUpdateDialogView extends StatelessWidget {
                 laterLabel: l10n.appUpdateLater,
                 skipLabel: l10n.appUpdateSkipVersion,
                 updateLabel: l10n.appUpdateOpen,
-                restartLabel: l10n.appUpdateRestartToUpdate,
+                installLabel: l10n.appUpdateInstall,
+                restartLabel: AppPlatform.isAndroid
+                    ? l10n.appUpdateInstall
+                    : l10n.appUpdateRestartToUpdate,
                 downloadingLabel:
                     effectiveSession.stage == AppUpdateStage.extracting
                     ? l10n.appUpdateVerifying
@@ -289,6 +293,7 @@ class _UpdateActions extends StatelessWidget {
   final String laterLabel;
   final String skipLabel;
   final String updateLabel;
+  final String installLabel;
   final String restartLabel;
   final String downloadingLabel;
   final String retryLabel;
@@ -304,6 +309,7 @@ class _UpdateActions extends StatelessWidget {
     required this.laterLabel,
     required this.skipLabel,
     required this.updateLabel,
+    required this.installLabel,
     required this.restartLabel,
     required this.downloadingLabel,
     required this.retryLabel,
@@ -401,7 +407,7 @@ class _UpdateActions extends StatelessWidget {
         ShadButton(
           height: 48,
           onPressed: onRetryDownload,
-          child: Text(updateLabel),
+          child: Text(installLabel),
         ),
       ],
     };

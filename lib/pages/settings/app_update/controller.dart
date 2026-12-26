@@ -59,9 +59,24 @@ class AppUpdateDialogController extends PageCubit<AppUpdateDialogAction?> {
     }
   }
 
-  void retryDownload() {
+  Future<void> startUpdate(BuildContext context) async {
     if (state != null) return;
-    unawaited(AppUpdateService().prepareUpdateInBackground(updateInfo));
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await AppUpdateService().startUpdate(updateInfo);
+    } catch (error) {
+      ygLogger("startUpdate error: $error");
+      if (context.mounted) {
+        ContextAlert.showToast(
+          context,
+          appFailureMessage(
+            l10n,
+            error,
+            operation: l10n.appUpdateInstallFailed,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> installAndRelaunch(BuildContext context) async {

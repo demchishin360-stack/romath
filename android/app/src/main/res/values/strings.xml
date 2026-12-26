@@ -24,4 +24,7 @@
     <string name="notification_vpn_connected">VPN connected</string>
     <string name="notification_action_open">Open</string>
     <string name="notification_action_disconnect">Disconnect</string>
+    <string name="update_channel_name">Updates</string>
+    <string name="update_notification_title">Romath %1$s is out</string>
+    <string name="update_notification_text">See what is new and update</string>
 </resources>

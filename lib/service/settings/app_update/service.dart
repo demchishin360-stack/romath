@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:onexray/core/app_update/android_updater.dart';
 import 'package:onexray/core/app_update/appcast.dart';
 import 'package:onexray/core/app_update/ed25519.dart';
 import 'package:onexray/core/app_update/macos_updater_api.dart';
@@ -27,13 +28,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 enum AppUpdateCheckStatus { available, upToDate, failed }
 
-enum AppUpdateDestination {
-  appStore,
-  googlePlay,
-  microsoftStore,
-  githubRelease,
-  inAppUpdate,
-}
+enum AppUpdateDestination { githubRelease, inAppUpdate }
 
 enum AppUpdateStage {
   available,
@@ -52,7 +47,7 @@ class AppUpdateInfo {
   final Uri updateUri;
   final AppUpdateDestination destination;
   final Uri? appcastUri;
-  final String? windowsInstallerSha256;
+  final String? packageSha256;
 
   const AppUpdateInfo({
     required this.currentVersion,
@@ -62,7 +57,7 @@ class AppUpdateInfo {
     required this.updateUri,
     required this.destination,
     this.appcastUri,
-    this.windowsInstallerSha256,
+    this.packageSha256,
   });
 
   bool get supportsInAppUpdate =>
@@ -132,7 +127,7 @@ class AppUpdateCheckResult {
     : this._(AppUpdateCheckStatus.failed, null, error);
 }
 
-typedef WindowsInstallerVerifier = Future<bool> Function(
+typedef UpdatePackageVerifier = Future<bool> Function(
   String filePath, {
   required String signatureBase64,
   required String publicKeyBase64,
@@ -141,9 +136,8 @@ typedef WindowsInstallerVerifier = Future<bool> Function(
 });
 
 class AppUpdateService {
-  /// Romath has no release channel yet. The endpoints and signing key below
-  /// belong to upstream OneXray, so checks stay off until Romath has its own.
-  static bool enabled = false;
+  /// Checks use Romath's own releases and signing key, never upstream OneXray.
+  static bool enabled = true;
 
   static final AppUpdateService _singleton = AppUpdateService._internal();
 
@@ -155,8 +149,10 @@ class AppUpdateService {
       _useSystemExtension = AppHostApi().useSystemExtension,
       _macosUpdater = MacOSAppUpdaterApi(),
       _windowsInstaller = WindowsInstallerEnvironment(),
+      _androidUpdater = AndroidAppUpdaterApi(),
+      _installAndroidPackage = AndroidAppUpdaterApi().install,
       _ed25519PublicKey = appUpdateEd25519PublicKey,
-      _verifyWindowsInstaller = Ed25519Verifier.verifyFile,
+      _verifyPackage = Ed25519Verifier.verifyFile,
       _updatesDirectoryProvider = _defaultUpdatesDirectory,
       _disconnectBeforeInstall = _defaultDisconnectBeforeInstall,
       _isDisconnectedBeforeInstall = _defaultIsDisconnectedBeforeInstall,
@@ -179,8 +175,10 @@ class AppUpdateService {
     Future<void> Function()? macosCancelPendingUpdate,
     Stream<NativeAppUpdateState>? macosStateStream,
     WindowsInstallerEnvironment? windowsInstaller,
+    AndroidAppUpdaterApi? androidUpdater,
+    Future<bool> Function(String path)? installAndroidPackage,
     String? ed25519PublicKey,
-    WindowsInstallerVerifier? verifyWindowsInstaller,
+    UpdatePackageVerifier? verifyPackage,
     Future<Directory> Function()? updatesDirectoryProvider,
     Future<void> Function()? disconnectBeforeInstall,
     Future<bool> Function()? isDisconnectedBeforeInstall,
@@ -197,9 +195,11 @@ class AppUpdateService {
        _macosCancelPendingUpdateOverride = macosCancelPendingUpdate,
        _macosStateStreamOverride = macosStateStream,
        _windowsInstaller = windowsInstaller ?? WindowsInstallerEnvironment(),
+       _androidUpdater = androidUpdater ?? AndroidAppUpdaterApi(),
+       _installAndroidPackage =
+           installAndroidPackage ?? AndroidAppUpdaterApi().install,
        _ed25519PublicKey = ed25519PublicKey ?? appUpdateEd25519PublicKey,
-       _verifyWindowsInstaller =
-           verifyWindowsInstaller ?? Ed25519Verifier.verifyFile,
+       _verifyPackage = verifyPackage ?? Ed25519Verifier.verifyFile,
        _updatesDirectoryProvider =
            updatesDirectoryProvider ?? _defaultUpdatesDirectory,
        _disconnectBeforeInstall =
@@ -223,8 +223,10 @@ class AppUpdateService {
   Future<void> Function()? _macosCancelPendingUpdateOverride;
   Stream<NativeAppUpdateState>? _macosStateStreamOverride;
   final WindowsInstallerEnvironment _windowsInstaller;
+  final AndroidAppUpdaterApi _androidUpdater;
+  final Future<bool> Function(String path) _installAndroidPackage;
   final String _ed25519PublicKey;
-  final WindowsInstallerVerifier _verifyWindowsInstaller;
+  final UpdatePackageVerifier _verifyPackage;
   final Future<Directory> Function() _updatesDirectoryProvider;
   final Future<void> Function() _disconnectBeforeInstall;
   final Future<bool> Function() _isDisconnectedBeforeInstall;
@@ -235,35 +237,29 @@ class AppUpdateService {
   final bool _requiresEnabled;
 
   StreamSubscription<NativeAppUpdateState>? _macosStateSubscription;
-  CancelToken? _windowsCancelToken;
-  Future<void>? _activeWindowsDownload;
-  String? _activeWindowsDownloadVersion;
-  AppcastEnclosure? _verifiedWindowsEnclosure;
-  String? _verifiedWindowsInstallerPath;
-  String? _verifiedWindowsSha256;
+  CancelToken? _packageCancelToken;
+  Future<void>? _activePackageDownload;
+  String? _activePackageVersion;
+  AppcastEnclosure? _verifiedEnclosure;
+  String? _verifiedPackagePath;
+  String? _verifiedPackageSha256;
   String? _notifiedReadyVersion;
   DateTime? _lastProgressEmit;
   double _lastProgressValue = -1;
 
   static const _githubLatestReleaseApi =
-      "https://api.github.com/repos/YuanDevTeam/OneXray/releases/latest";
+      "https://api.github.com/repos/demchishin360-stack/romath/releases/latest";
   static const _githubLatestReleaseUrl =
-      "https://github.com/YuanDevTeam/OneXray/releases/latest";
+      "https://github.com/demchishin360-stack/romath/releases/latest";
   static const _githubLatestAppcastUrl =
-      "https://github.com/YuanDevTeam/OneXray/releases/latest/download/appcast.xml";
-  static const _appStoreUrl =
-      "https://apps.apple.com/us/app/onexray/id6745748773";
-  static const _googlePlayUrl =
-      "https://play.google.com/store/apps/details?id=net.yuandev.onexray";
-  static const _microsoftStoreUrl =
-      "https://apps.microsoft.com/detail/9NJ0MVHW215D";
+      "https://github.com/demchishin360-stack/romath/releases/latest/download/appcast.xml";
   static const _automaticCheckInterval = Duration(days: 1);
 
   void dispose() {
-    _windowsCancelToken?.cancel('AppUpdateService disposed');
-    _windowsCancelToken = null;
-    _activeWindowsDownload = null;
-    _activeWindowsDownloadVersion = null;
+    _packageCancelToken?.cancel('AppUpdateService disposed');
+    _packageCancelToken = null;
+    _activePackageDownload = null;
+    _activePackageVersion = null;
     unawaited(_macosStateSubscription?.cancel());
     _macosStateSubscription = null;
   }
@@ -303,9 +299,7 @@ class AppUpdateService {
 
       if (latestVersion.compareTo(currentVersion) > 0) {
         final target = await _resolveUpdateTarget(release.releaseUri);
-        final windowsSha256 = _operatingSystem == 'windows'
-            ? release.assetSha256(_windowsInstaller.installerAssetName)
-            : null;
+        final asset = _package?.asset;
         return AppUpdateCheckResult.available(
           AppUpdateInfo(
             currentVersion: packageInfo.version,
@@ -317,11 +311,19 @@ class AppUpdateService {
             appcastUri:
                 release.assetDownloadUri('appcast.xml') ??
                 Uri.parse(_githubLatestAppcastUrl),
-            windowsInstallerSha256: windowsSha256,
+            packageSha256: asset == null ? null : release.assetSha256(asset),
           ),
         );
       }
+      if (_operatingSystem == 'android') await _deleteInstalledPackages();
       return const AppUpdateCheckResult.upToDate();
+    } on DioException catch (error) {
+      // GitHub answers 404 until the first release is published.
+      if (error.response?.statusCode == 404) {
+        return const AppUpdateCheckResult.upToDate();
+      }
+      ygLogger("checkForUpdate error: $error");
+      return AppUpdateCheckResult.failed(error);
     } catch (e) {
       ygLogger("checkForUpdate error: $e");
       return AppUpdateCheckResult.failed(e);
@@ -348,8 +350,8 @@ class AppUpdateService {
       AppEventBus.instance.updateAppUpdateSession(
         current.copyWith(info: updateInfo),
       );
-      if (_operatingSystem == 'windows' && _activeWindowsDownload != null) {
-        await _activeWindowsDownload;
+      if (_activePackageDownload != null) {
+        await _activePackageDownload;
       }
       return;
     }
@@ -360,7 +362,7 @@ class AppUpdateService {
     }
 
     if (_operatingSystem == 'windows') {
-      await _startWindowsDownload(updateInfo);
+      await _startPackageDownload(updateInfo);
       return;
     }
 
@@ -369,7 +371,22 @@ class AppUpdateService {
     );
   }
 
-  /// Installs a downloaded, Ed25519-verified update and restarts OneXray.
+  /// Handles the user's explicit "Update". Android downloads only now, to
+  /// save mobile data, and then opens the system installer.
+  Future<void> startUpdate(AppUpdateInfo updateInfo) async {
+    if (_operatingSystem != 'android' || !updateInfo.supportsInAppUpdate) {
+      return prepareUpdateInBackground(updateInfo);
+    }
+    await _startPackageDownload(updateInfo);
+    final session = AppEventBus.instance.state.appUpdateSession;
+    if (session != null &&
+        session.isReadyToRestart &&
+        session.info.latestVersion == updateInfo.latestVersion) {
+      await installAndRelaunch();
+    }
+  }
+
+  /// Installs a downloaded, Ed25519-verified update and restarts Romath.
   Future<void> installAndRelaunch() async {
     final session = AppEventBus.instance.state.appUpdateSession;
     if (session == null || !session.supportsInAppUpdate) {
@@ -395,8 +412,8 @@ class AppUpdateService {
       return;
     }
 
-    if (_operatingSystem == 'windows') {
-      await _installAndRelaunchWindows(session);
+    if (_package != null) {
+      await _installPackage(session);
       return;
     }
 
@@ -443,15 +460,15 @@ class AppUpdateService {
       }
       return;
     }
-    if (_operatingSystem == 'windows') {
-      _windowsCancelToken?.cancel('Version skipped');
-      _windowsCancelToken = null;
-      _activeWindowsDownload = null;
-      _activeWindowsDownloadVersion = null;
-      final installerPath = _verifiedWindowsInstallerPath;
-      _verifiedWindowsEnclosure = null;
-      _verifiedWindowsInstallerPath = null;
-      _verifiedWindowsSha256 = null;
+    if (_package != null) {
+      _packageCancelToken?.cancel('Version skipped');
+      _packageCancelToken = null;
+      _activePackageDownload = null;
+      _activePackageVersion = null;
+      final installerPath = _verifiedPackagePath;
+      _verifiedEnclosure = null;
+      _verifiedPackagePath = null;
+      _verifiedPackageSha256 = null;
       if (installerPath != null) {
         try {
           final file = File(installerPath);
@@ -617,35 +634,52 @@ class AppUpdateService {
   }
 
   // ---------------------------------------------------------------------------
-  // Windows EXE (Inno Setup + unified Ed25519 appcast verification)
+  // Windows EXE and Android APK (unified Ed25519 appcast verification)
   // ---------------------------------------------------------------------------
 
-  Future<void> _startWindowsDownload(AppUpdateInfo updateInfo) async {
-    if (_activeWindowsDownload != null &&
-        _activeWindowsDownloadVersion == updateInfo.latestVersion) {
-      return _activeWindowsDownload!;
-    }
-    _windowsCancelToken?.cancel('Superseded by newer update check');
-    final cancelToken = CancelToken();
-    _windowsCancelToken = cancelToken;
-    _activeWindowsDownloadVersion = updateInfo.latestVersion;
+  /// The signed package this installation can update from, if any.
+  ({String os, String asset})? get _package => switch (_operatingSystem) {
+    'windows' => (
+      os: _windowsInstaller.appcastOs,
+      asset: _windowsInstaller.installerAssetName,
+    ),
+    'android' => _androidUpdater.package,
+    _ => null,
+  };
 
-    final task = _runWindowsDownload(updateInfo, cancelToken);
-    _activeWindowsDownload = task;
+  Future<void> _deleteInstalledPackages() async {
+    final directory = await _updatesDirectoryProvider();
+    if (await directory.exists()) {
+      await _cleanupStalePackages(directory, keepFileName: '');
+    }
+  }
+
+  Future<void> _startPackageDownload(AppUpdateInfo updateInfo) async {
+    if (_activePackageDownload != null &&
+        _activePackageVersion == updateInfo.latestVersion) {
+      return _activePackageDownload!;
+    }
+    _packageCancelToken?.cancel('Superseded by newer update check');
+    final cancelToken = CancelToken();
+    _packageCancelToken = cancelToken;
+    _activePackageVersion = updateInfo.latestVersion;
+
+    final task = _runPackageDownload(updateInfo, cancelToken);
+    _activePackageDownload = task;
     try {
       await task;
     } finally {
-      if (identical(_activeWindowsDownload, task)) {
-        _activeWindowsDownload = null;
-        _activeWindowsDownloadVersion = null;
+      if (identical(_activePackageDownload, task)) {
+        _activePackageDownload = null;
+        _activePackageVersion = null;
       }
-      if (identical(_windowsCancelToken, cancelToken)) {
-        _windowsCancelToken = null;
+      if (identical(_packageCancelToken, cancelToken)) {
+        _packageCancelToken = null;
       }
     }
   }
 
-  Future<void> _runWindowsDownload(
+  Future<void> _runPackageDownload(
     AppUpdateInfo updateInfo,
     CancelToken cancelToken,
   ) async {
@@ -672,7 +706,8 @@ class AppUpdateService {
         throw StateError('Appcast feed is empty');
       }
 
-      final targetOs = _windowsInstaller.appcastOs;
+      final package = _package!;
+      final targetOs = package.os;
       final enclosure = AppcastParser.parseForOs(
         appcastXml,
         targetOs: targetOs,
@@ -700,25 +735,26 @@ class AppUpdateService {
         RegExp(r'[^0-9A-Za-z._-]'),
         '_',
       );
-      final fileName = 'Romath-$safeVersion-$targetOs.exe';
+      final fileName =
+          'Romath-$safeVersion-$targetOs${p.extension(package.asset)}';
       final finalPath = p.join(updatesDir.path, fileName);
       final partPath = '$finalPath.part';
 
-      await _cleanupStaleWindowsInstallers(updatesDir, keepFileName: fileName);
+      await _cleanupStalePackages(updatesDir, keepFileName: fileName);
       if (cancelToken.isCancelled) return;
 
       // Reuse already-downloaded installer only if Ed25519 + length + SHA-256 pass.
       if (File(finalPath).existsSync()) {
-        final alreadyValid = await _verifyWindowsInstaller(
+        final alreadyValid = await _verifyPackage(
           finalPath,
           signatureBase64: enclosure.edSignature,
           publicKeyBase64: _ed25519PublicKey,
           expectedLength: enclosure.length,
-          expectedSha256Hex: updateInfo.windowsInstallerSha256,
+          expectedSha256Hex: updateInfo.packageSha256,
         );
         if (cancelToken.isCancelled) return;
         if (alreadyValid) {
-          _markWindowsReady(updateInfo, enclosure, finalPath);
+          _markPackageReady(updateInfo, enclosure, finalPath);
           return;
         }
         try {
@@ -736,7 +772,7 @@ class AppUpdateService {
           final progress = denominator > 0
               ? (received / denominator).clamp(0.0, 1.0)
               : null;
-          _emitWindowsProgress(updateInfo, progress);
+          _emitPackageProgress(updateInfo, progress);
         },
       );
       if (cancelToken.isCancelled) return;
@@ -749,12 +785,12 @@ class AppUpdateService {
         ),
       );
 
-      final valid = await _verifyWindowsInstaller(
+      final valid = await _verifyPackage(
         partPath,
         signatureBase64: enclosure.edSignature,
         publicKeyBase64: _ed25519PublicKey,
         expectedLength: enclosure.length,
-        expectedSha256Hex: updateInfo.windowsInstallerSha256,
+        expectedSha256Hex: updateInfo.packageSha256,
       );
       if (!valid) {
         try {
@@ -771,12 +807,12 @@ class AppUpdateService {
       }
       await File(partPath).rename(finalPath);
 
-      _markWindowsReady(updateInfo, enclosure, finalPath);
+      _markPackageReady(updateInfo, enclosure, finalPath);
     } on DioException catch (error) {
       if (CancelToken.isCancel(error) || cancelToken.isCancelled) {
         return;
       }
-      ygLogger('Windows background update download failed: $error');
+      ygLogger('Update download failed: $error');
       AppEventBus.instance.updateAppUpdateSession(
         AppUpdateSessionState(
           info: updateInfo,
@@ -786,7 +822,7 @@ class AppUpdateService {
       );
     } catch (error) {
       if (cancelToken.isCancelled) return;
-      ygLogger('Windows background update failed: $error');
+      ygLogger('Update preparation failed: $error');
       AppEventBus.instance.updateAppUpdateSession(
         AppUpdateSessionState(
           info: updateInfo,
@@ -797,7 +833,7 @@ class AppUpdateService {
     }
   }
 
-  void _emitWindowsProgress(AppUpdateInfo updateInfo, double? progress) {
+  void _emitPackageProgress(AppUpdateInfo updateInfo, double? progress) {
     final now = DateTime.now();
     final shouldEmit =
         progress == null ||
@@ -818,14 +854,14 @@ class AppUpdateService {
     );
   }
 
-  void _markWindowsReady(
+  void _markPackageReady(
     AppUpdateInfo updateInfo,
     AppcastEnclosure enclosure,
     String installerPath,
   ) {
-    _verifiedWindowsEnclosure = enclosure;
-    _verifiedWindowsInstallerPath = installerPath;
-    _verifiedWindowsSha256 = updateInfo.windowsInstallerSha256;
+    _verifiedEnclosure = enclosure;
+    _verifiedPackagePath = installerPath;
+    _verifiedPackageSha256 = updateInfo.packageSha256;
     AppEventBus.instance.updateAppUpdateSession(
       AppUpdateSessionState(
         info: updateInfo,
@@ -834,15 +870,17 @@ class AppUpdateService {
         downloadedInstallerPath: installerPath,
       ),
     );
-    _triggerReadyNotification(updateInfo.latestVersion);
+    // On Android the installer opens at once, so there is nothing to announce.
+    if (_operatingSystem != 'android') {
+      _triggerReadyNotification(updateInfo.latestVersion);
+    }
   }
 
-  Future<void> _installAndRelaunchWindows(AppUpdateSessionState session) async {
-    final installerPath =
-        session.downloadedInstallerPath ?? _verifiedWindowsInstallerPath;
-    final enclosure = _verifiedWindowsEnclosure;
-    if (installerPath == null || enclosure == null) {
-      throw StateError('No verified Windows installer is ready');
+  Future<void> _installPackage(AppUpdateSessionState session) async {
+    final packagePath = session.downloadedInstallerPath ?? _verifiedPackagePath;
+    final enclosure = _verifiedEnclosure;
+    if (packagePath == null || enclosure == null) {
+      throw StateError('No verified update package is ready');
     }
 
     AppEventBus.instance.updateAppUpdateSession(
@@ -856,12 +894,12 @@ class AppUpdateService {
     // Re-verify Ed25519 signature right before executing to prevent TOCTOU tampering.
     final bool stillValid;
     try {
-      stillValid = await _verifyWindowsInstaller(
-        installerPath,
+      stillValid = await _verifyPackage(
+        packagePath,
         signatureBase64: enclosure.edSignature,
         publicKeyBase64: _ed25519PublicKey,
         expectedLength: enclosure.length,
-        expectedSha256Hex: _verifiedWindowsSha256,
+        expectedSha256Hex: _verifiedPackageSha256,
       );
     } catch (error) {
       AppEventBus.instance.updateAppUpdateSession(
@@ -871,11 +909,11 @@ class AppUpdateService {
     }
     if (!stillValid) {
       try {
-        final file = File(installerPath);
+        final file = File(packagePath);
         if (file.existsSync()) file.deleteSync();
       } catch (_) {}
-      _verifiedWindowsEnclosure = null;
-      _verifiedWindowsInstallerPath = null;
+      _verifiedEnclosure = null;
+      _verifiedPackagePath = null;
       final error = StateError(
         'Downloaded update failed Ed25519 signature verification',
       );
@@ -890,7 +928,26 @@ class AppUpdateService {
       throw error;
     }
 
-    // Stop active VPN / elevated OneXrayCore.exe before Inno Setup overwrites files.
+    if (_operatingSystem == 'android') {
+      // Android stops the app, and with it the VPN, only when it replaces it.
+      try {
+        await _installAndroidPackage(packagePath);
+        AppEventBus.instance.updateAppUpdateSession(
+          session.copyWith(
+            stage: AppUpdateStage.readyToRestart,
+            clearError: true,
+          ),
+        );
+      } catch (error) {
+        AppEventBus.instance.updateAppUpdateSession(
+          session.copyWith(stage: AppUpdateStage.readyToRestart, error: error),
+        );
+        rethrow;
+      }
+      return;
+    }
+
+    // Stop active VPN / elevated core before Inno Setup overwrites files.
     try {
       await _disconnectBeforeInstall();
       if (!await _isDisconnectedBeforeInstall()) {
@@ -898,7 +955,7 @@ class AppUpdateService {
           'Unable to stop the active connection before installing the update',
         );
       }
-      await _launchWindowsInstaller(installerPath);
+      await _launchWindowsInstaller(packagePath);
     } catch (error) {
       AppEventBus.instance.updateAppUpdateSession(
         session.copyWith(stage: AppUpdateStage.readyToRestart, error: error),
@@ -909,7 +966,7 @@ class AppUpdateService {
     await _exitForUpdate();
   }
 
-  Future<void> _cleanupStaleWindowsInstallers(
+  Future<void> _cleanupStalePackages(
     Directory updatesDir, {
     required String keepFileName,
   }) async {
@@ -918,7 +975,7 @@ class AppUpdateService {
         if (entity is! File) continue;
         final name = p.basename(entity.path);
         if (name == keepFileName || name == '$keepFileName.part') continue;
-        if (name.endsWith('.exe') || name.endsWith('.part')) {
+        if (const {'.exe', '.apk', '.part'}.contains(p.extension(name))) {
           try {
             await entity.delete();
           } catch (_) {}
@@ -940,43 +997,19 @@ class AppUpdateService {
   Future<({Uri uri, AppUpdateDestination destination})> _resolveUpdateTarget(
     Uri releaseUri,
   ) async {
-    if (_operatingSystem == 'ios') {
-      return (
-        uri: Uri.parse(_appStoreUrl),
-        destination: AppUpdateDestination.appStore,
-      );
-    }
-    if (_operatingSystem == 'android') {
-      return (
-        uri: Uri.parse(_googlePlayUrl),
-        destination: AppUpdateDestination.googlePlay,
-      );
-    }
-    if (_operatingSystem == 'windows') {
-      if (_windowsInstaller.isMsix) {
-        return (
-          uri: Uri.parse(_microsoftStoreUrl),
-          destination: AppUpdateDestination.microsoftStore,
-        );
-      }
-      if (_windowsInstaller.isInnoInstalled() &&
-          Ed25519Verifier.isValidPublicKeyBase64(_ed25519PublicKey)) {
-        return (uri: releaseUri, destination: AppUpdateDestination.inAppUpdate);
-      }
-      return (uri: releaseUri, destination: AppUpdateDestination.githubRelease);
+    final signed = Ed25519Verifier.isValidPublicKeyBase64(_ed25519PublicKey);
+    if (signed &&
+        (_operatingSystem == 'android' && _package != null ||
+            _operatingSystem == 'windows' &&
+                !_windowsInstaller.isMsix &&
+                _windowsInstaller.isInnoInstalled())) {
+      return (uri: releaseUri, destination: AppUpdateDestination.inAppUpdate);
     }
     if (_operatingSystem == 'macos') {
       final useSystemExtension = await _useSystemExtension();
-      if (!useSystemExtension) {
-        return (
-          uri: Uri.parse(_appStoreUrl),
-          destination: AppUpdateDestination.appStore,
-        );
-      }
-      if (await _isMacOSUpdaterSupported()) {
+      if (useSystemExtension && await _isMacOSUpdaterSupported()) {
         return (uri: releaseUri, destination: AppUpdateDestination.inAppUpdate);
       }
-      return (uri: releaseUri, destination: AppUpdateDestination.githubRelease);
     }
     return (uri: releaseUri, destination: AppUpdateDestination.githubRelease);
   }

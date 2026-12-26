@@ -5,10 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
+import 'package:onexray/core/app_update/android_updater.dart';
 import 'package:onexray/core/tools/logger.dart';
+import 'package:onexray/core/tools/platform.dart';
 import 'package:onexray/pages/main/navigation.dart';
 import 'package:onexray/pages/main/desktop_window.dart';
 import 'package:onexray/pages/main/menu_actions.dart';
+import 'package:onexray/pages/shared/alert.dart';
 import 'package:onexray/pages/shared/connection_probe_notice.dart';
 import 'package:onexray/pages/theme/color.dart';
 import 'package:onexray/pages/theme/dot_background.dart';
@@ -61,6 +64,8 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
       widget.settingsMenuService ?? MacOSSettingsMenuService();
   late final _shareService = widget.shareService ?? ShareService();
   StreamSubscription<void>? _appLinkSubscription;
+  StreamSubscription<void>? _updateSubscription;
+  bool _updateRequested = false;
   GoRouter? _router;
   IncomingAppLink? _activeAppLink;
   bool _appLinkDrainScheduled = false;
@@ -84,9 +89,36 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
     _appLinkDrainScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _appLinkDrainScheduled = false;
-      if (mounted) unawaited(_drainAppLink());
+      if (!mounted) return;
+      unawaited(_drainAppLink());
+      unawaited(_drainUpdateRequest());
     });
     WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _requestUpdate() {
+    _updateRequested = true;
+    _scheduleAppLinkDrain();
+  }
+
+  /// Opens the release notes after a tap on the update notification.
+  Future<void> _drainUpdateRequest() async {
+    if (!_updateRequested || !_canOpenAppLink()) return;
+    _updateRequested = false;
+    final service = AppUpdateService();
+    final result = await service.checkForUpdate();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    switch (result.status) {
+      case AppUpdateCheckStatus.available:
+        final update = result.updateInfo!;
+        unawaited(service.prepareUpdateInBackground(update));
+        await context.pushAppUpdateDialog(update);
+      case AppUpdateCheckStatus.upToDate:
+        ContextAlert.showToast(context, l10n.appUpdateAlreadyLatest);
+      case AppUpdateCheckStatus.failed:
+        ContextAlert.showToast(context, l10n.appUpdateCheckFailed);
+    }
   }
 
   Future<void> _drainAppLink() async {
@@ -123,6 +155,12 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
       _appLinkSubscription = _shareService.pendingAppLinksChanged.listen(
         (_) => _scheduleAppLinkDrain(),
       );
+      if (AppPlatform.isAndroid) {
+        _updateSubscription = AndroidAppUpdaterApi.openRequests.listen(
+          (_) => unawaited(_takeUpdateRequest()),
+        );
+        unawaited(_takeUpdateRequest());
+      }
       // Links received during Setup or service initialization precede this
       // subscription. Read once after the main navigation has rendered.
       _scheduleAppLinkDrain();
@@ -142,8 +180,19 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
     });
   }
 
+  Future<void> _takeUpdateRequest() async {
+    try {
+      if (await AndroidAppUpdaterApi.takeOpenRequest() && mounted) {
+        _requestUpdate();
+      }
+    } catch (error) {
+      ygLogger('read update request failed: $error');
+    }
+  }
+
   @override
   void dispose() {
+    unawaited(_updateSubscription?.cancel());
     _router?.routerDelegate.removeListener(_scheduleAppLinkDrain);
     widget.modalChanges?.removeListener(_scheduleAppLinkDrain);
     unawaited(_appLinkSubscription?.cancel());

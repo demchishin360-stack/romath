@@ -338,6 +338,8 @@
   "appUpdateDialogTitle": "Доступна новая версия",
   "appUpdateCurrentVersion": "Текущая версия",
   "appUpdateLatestVersion": "Новая версия",
+  "appUpdateInstall": "Обновить",
+  "appUpdateSeeNew": "Посмотреть, что нового",
   "appUpdateOpen": "Перейти к обновлению",
   "appUpdateLater": "Позже",
   "appUpdateSkipVersion": "Пропустить версию",

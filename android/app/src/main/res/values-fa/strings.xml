@@ -24,4 +24,7 @@
     <string name="notification_vpn_connected">VPN متصل است</string>
     <string name="notification_action_open">باز کردن</string>
     <string name="notification_action_disconnect">قطع اتصال</string>
+    <string name="update_channel_name">به‌روزرسانی‌ها</string>
+    <string name="update_notification_title">Romath %1$s منتشر شد</string>
+    <string name="update_notification_text">تغییرات را ببینید و به‌روزرسانی کنید</string>
 </resources>
