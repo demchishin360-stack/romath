@@ -45,6 +45,7 @@ import 'package:onexray/pages/journal/month.dart';
 import 'package:onexray/pages/journal/reminders.dart';
 import 'package:onexray/pages/journal/services.dart';
 import 'package:onexray/pages/main/navigation.dart';
+import 'package:onexray/pages/main/steady_height.dart';
 import 'package:onexray/pages/shared/widgets/adaptive_dialog.dart';
 import 'package:onexray/pages/shared/widgets/page_app_bar.dart';
 import 'package:onexray/pages/theme/color.dart';
@@ -155,7 +156,9 @@ StatefulShellBranch _buildPrimaryBranch(AppPrimaryDestination primary) {
       GoRoute(
         path: primary.rootPath,
         builder: (context, state) => DotPage(
-          child: Builder(builder: (context) => root.builder(context, state)),
+          child: SteadyHeight(
+            child: Builder(builder: (context) => root.builder(context, state)),
+          ),
         ),
         routes: buildScopedPageRoutes(),
       ),

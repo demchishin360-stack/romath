@@ -10,6 +10,7 @@ import 'package:onexray/service/settings/language/locale.dart';
 import 'package:onexray/pages/main/adaptive_shell.dart';
 import 'package:onexray/pages/main/dialog_page.dart';
 import 'package:onexray/pages/main/navigation.dart';
+import 'package:onexray/pages/main/steady_height.dart';
 import 'package:onexray/pages/main/url.dart';
 import 'package:onexray/core/tools/platform.dart';
 import 'package:onexray/pages/theme/color.dart';
@@ -868,6 +869,82 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a tab page keeps its scroll position under another page', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final eventBus = AppEventBus();
+    addTearDown(eventBus.close);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final router = GoRouter(
+      initialLocation: '/connect',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, navigationShell) => AdaptiveMainShell(
+            navigationShell: navigationShell,
+            hasActiveModal: (_) => false,
+            initializeServices: (_) async {},
+          ),
+          branches: [
+            for (final tab in AppPrimaryDestination.values)
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: tab.rootPath,
+                    builder: (_, _) => tab != AppPrimaryDestination.connect
+                        ? const SizedBox()
+                        : SteadyHeight(
+                            child: SingleChildScrollView(
+                              controller: scroll,
+                              child: const SizedBox(height: 3000),
+                            ),
+                          ),
+                    routes: [
+                      GoRoute(
+                        path: 'details',
+                        builder: (_, _) =>
+                            const Scaffold(body: Text('details')),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: eventBus,
+        child: MaterialApp.router(
+          theme: AppTheme.light,
+          routerConfig: router,
+          localizationsDelegates: AppLocalePolicy.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final end = scroll.position.maxScrollExtent;
+    scroll.jumpTo(end);
+    await tester.pumpAndSettle();
+
+    unawaited(router.push('/connect/details'));
+    await tester.pumpAndSettle();
+    expect(find.text('details'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('primary-mobile-navigation')),
+      findsNothing,
+    );
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(scroll.offset, end);
+    expect(scroll.position.maxScrollExtent, end);
+  });
 
   testWidgets('business pages wait for services and allow a local retry', (
     tester,

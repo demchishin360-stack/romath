@@ -12,6 +12,7 @@ import 'package:onexray/pages/journal/awards.dart';
 import 'package:onexray/pages/main/navigation.dart';
 import 'package:onexray/pages/main/desktop_window.dart';
 import 'package:onexray/pages/main/menu_actions.dart';
+import 'package:onexray/pages/main/steady_height.dart';
 import 'package:onexray/pages/shared/alert.dart';
 import 'package:onexray/pages/shared/connection_probe_notice.dart';
 import 'package:onexray/pages/theme/color.dart';
@@ -336,20 +337,17 @@ class _AdaptiveMainShellState extends State<AdaptiveMainShell> {
 
   Widget _bottomNavigationScaffold(BuildContext context) {
     final palette = ColorManager.palette(context);
+    final hidden =
+        navigationShell.shellRouteContext.match.matches.last.matchedLocation !=
+        AppPrimaryDestination.values[navigationShell.currentIndex].rootPath;
     return DotBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: AwardNotice(child: navigationShell),
-        bottomNavigationBar:
-            navigationShell
-                    .shellRouteContext
-                    .match
-                    .matches
-                    .last
-                    .matchedLocation !=
-                AppPrimaryDestination
-                    .values[navigationShell.currentIndex]
-                    .rootPath
+        body: BottomBarScope(
+          hidden: hidden,
+          child: AwardNotice(child: navigationShell),
+        ),
+        bottomNavigationBar: hidden
             ? null
             : AppStyle.current.material
             ? _materialNavigation(context)
