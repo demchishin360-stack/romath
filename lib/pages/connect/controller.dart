@@ -15,6 +15,7 @@ import 'package:onexray/pages/shared/alert.dart';
 import 'package:onexray/pages/shared/page_cubit.dart';
 import 'package:onexray/pages/connect/dialogs.dart';
 import 'package:onexray/pages/connect/home_cards.dart';
+import 'package:onexray/pages/connect/mode_card.dart';
 import 'package:onexray/pages/connect/provider_picker.dart';
 import 'package:onexray/pages/connect/routing/smart/exit_picker_controller.dart';
 import 'package:onexray/pages/connect/target_picker.dart';
@@ -48,6 +49,7 @@ class ConnectPageState {
     this.ready = false,
     this.failed = false,
     this.pendingChange,
+    this.sitesBlocked = false,
   }) : configuration = configuration ?? ConnectionConfiguration(),
        catalog = catalog ?? ServerCatalog(),
        raws = List.unmodifiable(raws),
@@ -65,6 +67,9 @@ class ConnectPageState {
   final bool failed;
   final String? pendingChange;
 
+  /// Connected, but the last check could not open sites.
+  final bool sitesBlocked;
+
   ConnectPageState copyWith({
     ConnectionConfiguration? configuration,
     ConnectionView? connectionView,
@@ -75,6 +80,7 @@ class ConnectPageState {
     bool? ready,
     bool? failed,
     Object? pendingChange = _unchanged,
+    bool? sitesBlocked,
   }) => ConnectPageState(
     configuration: configuration ?? this.configuration,
     connectionView: connectionView ?? this.connectionView,
@@ -87,6 +93,7 @@ class ConnectPageState {
     pendingChange: identical(pendingChange, _unchanged)
         ? this.pendingChange
         : pendingChange as String?,
+    sitesBlocked: sitesBlocked ?? this.sitesBlocked,
   );
   bool sameContentAs(ConnectPageState other) =>
       configuration == other.configuration &&
@@ -99,6 +106,7 @@ class ConnectPageState {
       ready == other.ready &&
       failed == other.failed &&
       pendingChange == other.pendingChange &&
+      sitesBlocked == other.sitesBlocked &&
       connectedMinutes == other.connectedMinutes &&
       connectionView.phase == other.connectionView.phase &&
       connectionView.runtime == other.connectionView.runtime &&
@@ -120,13 +128,18 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
     ConnectionCoordinator? coordinator,
     Future<PlatformPermissionResult> Function()? requestPermission,
     OpenConnectionFinalExit? openFinalExit,
+    Future<List<String>?> Function(BuildContext, List<String>)? chooseApps,
+    ConnectionPlatform? platform,
   }) : db = database ?? AppDatabase(),
        coordinator = coordinator ?? ConnectionCoordinator.instance,
        _requestPermission =
            requestPermission ?? AppHostApi().requestPlatformPermission,
        _openFinalExit = openFinalExit ?? _pushFinalExitPicker,
+       _chooseApps = chooseApps ?? _pushApps,
+       platform = platform ?? connectionPlatform,
        super(ConnectPageState()) {
     this.coordinator.state.addListener(_connectionChanged);
+    this.coordinator.sitesBlocked.addListener(_connectionChanged);
     _connectionChanged();
   }
 
@@ -138,10 +151,23 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
     extra: params,
   );
 
+  static Future<List<String>?> _pushApps(
+    BuildContext context,
+    List<String> selected,
+  ) => context.pushScoped<List<String>>(
+    AppPageDestination.androidApps,
+    extra: ('included', selected),
+  );
+
+  /// Set by the first run: the home screen connects once it is ready.
+  static bool connectWhenReady = false;
+
   final AppDatabase db;
+  final ConnectionPlatform platform;
   final ConnectionCoordinator coordinator;
   final Future<PlatformPermissionResult> Function() _requestPermission;
   final OpenConnectionFinalExit _openFinalExit;
+  final Future<List<String>?> Function(BuildContext, List<String>) _chooseApps;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   bool _pageVisible = false;
 
@@ -181,6 +207,7 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
       emit(
         state.copyWith(
           connectionView: view,
+          sitesBlocked: coordinator.sitesBlocked.value,
           connectedMinutes: view.runtime == null
               ? 0
               : DateTime.now().difference(view.runtime!.startedAt).inMinutes,
@@ -405,7 +432,9 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
     HomeServer node(CoreConfigData row) => HomeServer(
       selection: ServerSelection.server(row.id),
       title: serverName(row),
-      detail: protocol(row),
+      detail: PingDelayConstants.isSuccessful(row.delay)
+          ? speedLabel(l, row)
+          : null,
       health: row.type == CoreConfigType.outbound.name ? health(l, row) : null,
       latency: latency(row.id),
       selected:
@@ -726,7 +755,7 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
       ).validateSelection(selection, requireOrdinarySource: true);
 
   Future<void> addServers(BuildContext context) =>
-      context.pushScoped(AppPageDestination.serversImport);
+      context.pushScoped(AppPageDestination.addKey);
 
   Future<void> chooseProviderConfigurations(BuildContext context) async {
     if (connectionView.busy || pendingChange != null) return;
@@ -823,6 +852,125 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
   Future<void> chooseTrafficMethod(BuildContext context) =>
       context.pushScoped(AppPageDestination.routing);
 
+  Map<String, dynamic> get _android =>
+      configuration.policy.toJson()['android'] as Map<String, dynamic>;
+
+  List<String> get _chosenApps =>
+      List<String>.from(_android['includedAppPackageNames'] as List);
+
+  /// Null while a complete configuration brings its own rules.
+  HomeModeState? homeMode() {
+    final settings = configuration.connection;
+    if (settings.expert || providerConfiguration) return null;
+    final android = platform == ConnectionPlatform.android;
+    return HomeModeState(
+      selected: android && _android['appScope'] == 'included'
+          ? HomeMode.apps
+          : switch (settings.trafficMode) {
+              TrafficMode.smart => HomeMode.direct,
+              TrafficMode.allVpn => HomeMode.all,
+              TrafficMode.custom => HomeMode.custom,
+            },
+      regions: settings.smart.directRegions,
+      appCount: _chosenApps.length,
+      supportsApps: android,
+      customName: customRoutes
+          .where((row) => row.id == settings.customId)
+          .firstOrNull
+          ?.name,
+      blockAds: settings.smart.blockAds,
+    );
+  }
+
+  Future<void> selectMode(BuildContext context, HomeMode mode) async {
+    if (mode == HomeMode.custom) return;
+    var apps = _chosenApps;
+    // Without a single app nothing would use the VPN, so ask first.
+    if (mode == HomeMode.apps && apps.isEmpty) {
+      apps = await _chooseApps(context, apps) ?? const [];
+      if (apps.isEmpty || !context.mounted) return;
+    }
+    await _changeMode(context, mode, apps);
+  }
+
+  Future<void> chooseModeApps(BuildContext context) async {
+    final apps = await _chooseApps(context, _chosenApps);
+    if (apps == null || !context.mounted) return;
+    await _changeMode(
+      context,
+      // An empty list means nothing is limited any more.
+      apps.isEmpty ? HomeMode.all : HomeMode.apps,
+      apps,
+    );
+  }
+
+  Future<void> setBlockAds(BuildContext context, bool value) {
+    final l = AppLocalizations.of(context)!;
+    return _applyMode(context, l.routingBlockAds, {
+      'smart': {...configuration.connection.smart.toJson(), 'blockAds': value},
+    });
+  }
+
+  Future<void> _changeMode(
+    BuildContext context,
+    HomeMode mode,
+    List<String> apps,
+  ) {
+    final title = homeMode()?.title(AppLocalizations.of(context)!, mode);
+    if (title == null) return Future.value();
+    final policy = configuration.policy.toJson();
+    final android = policy['android'] as Map<String, dynamic>;
+    if (mode == HomeMode.apps) {
+      android['appScope'] = 'included';
+    } else if (android['appScope'] == 'included') {
+      android['appScope'] = 'all';
+    }
+    android['includedAppPackageNames'] = apps;
+    return _applyMode(
+      context,
+      title,
+      {
+        'trafficMode': mode == HomeMode.direct
+            ? TrafficMode.smart.name
+            : TrafficMode.allVpn.name,
+      },
+      policy: platform == ConnectionPlatform.android
+          ? PlatformPolicy.fromJson(policy)
+          : null,
+    );
+  }
+
+  Future<void> _applyMode(
+    BuildContext context,
+    String label,
+    Map<String, dynamic> values, {
+    PlatformPolicy? policy,
+  }) async {
+    if (connectionView.busy || pendingChange != null || homeMode() == null) {
+      return;
+    }
+    pendingChange = 'method';
+    try {
+      final saved = await applyConnectionChange(
+        context,
+        coordinator,
+        values,
+        policy: policy,
+        label: (_) => label,
+      );
+      if (saved != null) configuration = saved;
+    } finally {
+      pendingChange = null;
+    }
+  }
+
+  /// Complete configurations hide their servers from the automatic repair.
+  bool get canRepair =>
+      !configuration.connection.expert && !providerConfiguration;
+
+  Future<void> openRepair(BuildContext context) =>
+      context.pushScoped(AppPageDestination.repair);
+
   ConnectionSettings _ordinarySettings(ConnectionSettings settings) =>
       ConnectionSettings.fromJson({...settings.toJson(), 'expert': false});
 
@@ -838,6 +986,7 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
   Future<void> disposePageResources() async {
     _syncTrafficVisibility();
     coordinator.state.removeListener(_connectionChanged);
+    coordinator.sitesBlocked.removeListener(_connectionChanged);
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }

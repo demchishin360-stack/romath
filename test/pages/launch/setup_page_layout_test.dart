@@ -2,11 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/launch/setup/page.dart';
-import 'package:onexray/pages/launch/setup/widgets.dart';
 import 'package:onexray/pages/shared/widgets/page_action_bar.dart';
 import 'package:onexray/pages/shared/widgets/page_app_bar.dart';
 import 'package:onexray/pages/theme/theme.dart';
-import 'package:onexray/service/launch/setup.dart';
 import 'package:onexray/service/settings/language/locale.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -41,94 +39,6 @@ Finder _footerText(String text) =>
     find.descendant(of: find.byType(PageActionBar), matching: find.text(text));
 
 void main() {
-  for (final scenario in const [
-    (size: Size(390, 667), scale: 1.5, keyboard: 200.0, locale: Locale('ru')),
-    (size: Size(768, 600), scale: 2.0, keyboard: 0.0, locale: Locale('fa')),
-    (size: Size(844, 390), scale: 1.5, keyboard: 0.0, locale: Locale('en')),
-    (size: Size(1160, 720), scale: 1.0, keyboard: 0.0, locale: Locale('en')),
-  ]) {
-    for (final step in [SetupStep.welcome, SetupStep.configuration]) {
-      testWidgets('setup $step keeps page actions fixed in $scenario', (
-        tester,
-      ) async {
-        _size(tester, scenario.size);
-        final actions = <SetupAction>[];
-        await tester.pumpWidget(
-          _host(
-            SetupView(
-              state: SetupPageState(
-                step: step,
-                busy: false,
-                localReady: true,
-                regions: const ['RU'],
-              ),
-              onAction: actions.add,
-            ),
-            locale: scenario.locale,
-            scale: scenario.scale,
-            keyboard: scenario.keyboard,
-          ),
-        );
-        await tester.pumpAndSettle();
-        final l = AppLocalizations.of(tester.element(find.byType(SetupView)))!;
-        final label = step == SetupStep.welcome
-            ? l.prototypeAgreeAndContinue
-            : l.prototypeGoToHome;
-        final footerAction = _footerText(label);
-        final footerRect = tester.getRect(find.byType(PageActionBar));
-        expect(find.byType(PageAppBar), findsOneWidget);
-        final progress = tester.widget<SetupProgress>(
-          find.byType(SetupProgress),
-        );
-        expect(progress.current, step == SetupStep.welcome ? 0 : 1);
-        expect(find.byType(ShadCard), findsNothing);
-        expect(footerAction.hitTestable(), findsOneWidget);
-        expect(
-          tester.getBottomRight(footerAction).dy,
-          lessThanOrEqualTo(scenario.size.height - scenario.keyboard),
-        );
-        expect(
-          find.ancestor(of: footerAction, matching: find.byType(Scrollable)),
-          findsNothing,
-        );
-        await tester.drag(
-          find.descendant(
-            of: find.byType(SetupBody),
-            matching: find.byType(SingleChildScrollView),
-          ),
-          const Offset(0, -300),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.getRect(find.byType(PageActionBar)), footerRect);
-        await tester.tap(footerAction);
-        expect(actions, [
-          step == SetupStep.welcome
-              ? SetupAction.acceptPrivacy
-              : SetupAction.finish,
-        ]);
-        expect(tester.takeException(), isNull);
-      });
-    }
-  }
-
-  testWidgets('wide setup aligns content and actions to the same column', (
-    tester,
-  ) async {
-    _size(tester, const Size(1160, 760));
-    await tester.pumpWidget(
-      _host(
-        SetupView(state: const SetupPageState(busy: false), onAction: (_) {}),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final card = tester.getRect(find.byType(Card).first);
-    final action = tester.getRect(find.byType(FilledButton));
-    expect(card.right, closeTo(action.right, 1));
-    expect(card.left, greaterThan(150));
-    expect(card.width, lessThan(760));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('privacy keeps its return action outside the scrolling text', (
     tester,
   ) async {

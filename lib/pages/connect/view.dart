@@ -15,6 +15,7 @@ import 'package:onexray/pages/connect/dot_cat.dart';
 import 'package:onexray/pages/connect/dot_widgets.dart';
 import 'package:onexray/service/shared/event_bus/look.dart';
 import 'package:onexray/pages/connect/home_cards.dart';
+import 'package:onexray/pages/connect/mode_card.dart';
 import 'package:onexray/pages/connect/new_year.dart';
 import 'package:onexray/pages/connect/runtime_observatory.dart';
 import 'package:onexray/service/connect/coordinator.dart';
@@ -59,10 +60,28 @@ class ConnectView extends StatelessWidget {
     this.measuringLatency = false,
     this.onMeasureLatency,
     required this.onMethod,
+    this.mode,
+    this.onMode,
+    this.onChooseApps,
+    this.onBlockAds,
+    this.trouble = false,
+    this.onRepair,
     this.decoration,
     this.pet = false,
     this.onPet,
   });
+
+  /// Null for complete configurations, which carry their own rules.
+  final HomeModeState? mode;
+  final ValueChanged<HomeMode>? onMode;
+  final VoidCallback? onChooseApps;
+  final ValueChanged<bool>? onBlockAds;
+
+  /// Connected, but sites do not open.
+  final bool trouble;
+
+  /// Null when the current choice cannot be repaired automatically.
+  final VoidCallback? onRepair;
 
   /// Item on the button, lights or flags above it, sparks on success.
   final DecorationKind? decoration;
@@ -103,6 +122,7 @@ class ConnectView extends StatelessWidget {
 
   bool get _connectionPending => pendingChange == 'connection';
   bool get _busy => view.busy || _connectionPending;
+  bool get _idle => !_busy && pendingChange == null;
   bool get _proxy => view.runtime?.isProxy ?? proxyMode;
 
   @override
@@ -307,15 +327,17 @@ class ConnectView extends StatelessWidget {
                 key: const ValueKey('connection-plan-final-exit'),
               ),
             ],
-            const SizedBox(height: 8),
-            choice(
-              LucideIcons.route,
-              l.navigationRouting,
-              method,
-              methodDetail,
-              methodEnabled && !expert && !_busy ? onMethod : null,
-              includeLabel: false,
-            ),
+            if (mode == null) ...[
+              const SizedBox(height: 8),
+              choice(
+                LucideIcons.route,
+                l.navigationRouting,
+                method,
+                methodDetail,
+                methodEnabled && !expert && !_busy ? onMethod : null,
+                includeLabel: false,
+              ),
+            ],
           ],
         ),
       ),
@@ -359,6 +381,17 @@ class ConnectView extends StatelessWidget {
                   )
                 else
                   const SizedBox(height: 16),
+                if (mode != null) ...[
+                  HomeModeCard(
+                    state: mode!,
+                    changing: pendingChange == 'method',
+                    onSelect: _idle ? onMode : null,
+                    onChooseApps: _idle ? onChooseApps : null,
+                    onBlockAds: _idle ? onBlockAds : null,
+                    onMore: _idle ? onMethod : null,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 // Without a server list the plan itself holds the target choice.
                 if (homeServers.isEmpty) ...[
                   plan,
@@ -366,8 +399,14 @@ class ConnectView extends StatelessWidget {
                   _details(context, session),
                 ] else ...[
                   _details(context, session),
-                  const SizedBox(height: 16),
-                  plan,
+                  // The mode row covers an ordinary plan; anything set on top
+                  // of it stays visible.
+                  if (mode == null ||
+                      finalExit != null ||
+                      providerConfigurationCount > 0) ...[
+                    const SizedBox(height: 16),
+                    plan,
+                  ],
                 ],
               ],
             ),
@@ -460,6 +499,7 @@ class ConnectView extends StatelessWidget {
       ConnectionPhase.disconnecting => l.prototypeDisconnecting,
       ConnectionPhase.failed => l.prototypeConnectionFailed,
     };
+    final blocked = trouble && connected && !_busy;
     final detail = switch (presentationPhase) {
       ConnectionPhase.disconnected => l.prototypeReadyToProtectConnection,
       ConnectionPhase.preparing ||
@@ -498,13 +538,15 @@ class ConnectView extends StatelessWidget {
       Semantics(
         liveRegion: true,
         child: Text(
-          title,
+          blocked ? l.homeSitesTrouble : title,
           style: AppTypography.connectStatusTitle.copyWith(
             color: failed ? palette.destructive : palette.foreground,
           ),
         ),
       ),
-      if (detail != null && (connected || _busy || failed))
+      if (blocked)
+        Text(l.homeSitesTroubleHint, style: muted)
+      else if (detail != null && (connected || _busy || failed))
         Text(
           detail,
           style: failed ? muted.copyWith(color: palette.destructive) : muted,
@@ -522,6 +564,24 @@ class ConnectView extends StatelessWidget {
           l.prototypeCheckNetwork,
           style: AppTypography.supporting.copyWith(color: palette.destructive),
         ),
+      if (onRepair != null && !_busy)
+        if (blocked || failed)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: FilledButton.icon(
+              key: const ValueKey('home-repair'),
+              style: FilledButton.styleFrom(minimumSize: const Size(200, 48)),
+              onPressed: onRepair,
+              icon: const Icon(LucideIcons.wrench, size: 18),
+              label: Text(l.repairTitle),
+            ),
+          )
+        else if (connected)
+          TextButton(
+            key: const ValueKey('home-repair-question'),
+            onPressed: onRepair,
+            child: Text(l.homeSiteQuestion),
+          ),
     ];
     final mode = Text(
       _proxy ? l.desktopLocalProxy : l.prototypeSystemVpn,
@@ -534,6 +594,7 @@ class ConnectView extends StatelessWidget {
       connected: connected,
       failed: failed,
       busy: _busy,
+      trouble: blocked,
       onPressed:
           view.phase == ConnectionPhase.disconnecting ||
               (pendingChange != null && !view.busy)
@@ -617,7 +678,6 @@ class ConnectView extends StatelessWidget {
 
   /// Servers beside the session and subscriptions when space allows.
   Widget _details(BuildContext context, Widget sessionCard) {
-    final idle = !_busy && pendingChange == null;
     final servers = homeServers.isEmpty
         ? null
         : HomeServersCard(
@@ -625,8 +685,8 @@ class ConnectView extends StatelessWidget {
             changing: pendingChange == 'selection',
             measuring: measuringLatency,
             onMeasure: onMeasureLatency,
-            onSelect: idle ? onSelectServer : null,
-            onAll: idle ? onServer : null,
+            onSelect: _idle ? onSelectServer : null,
+            onAll: _idle ? onServer : null,
           );
     final subscriptions = [
       for (final subscription in homeSubscriptions)

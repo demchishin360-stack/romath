@@ -487,7 +487,7 @@ class ServerImportController extends PageCubit<ServerImportPageState> {
         try {
           input = action == ServerImportAction.file
               ? await ServerImportService.pickTextFile()
-              : await _scan(context);
+              : await scan(context);
         } finally {
           emit(state.copyWith(busy: false, openingAction: null));
         }
@@ -750,7 +750,7 @@ class ServerImportController extends PageCubit<ServerImportPageState> {
     );
   }
 
-  Future<String?> _scan(BuildContext context) async {
+  Future<String?> scan(BuildContext context) async {
     if (!supportsScan) return null;
     final permission = await Permission.camera.request();
     if (!context.mounted) return null;

@@ -30,23 +30,25 @@ import 'package:onexray/pages/shared/widgets/setting_row.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:onexray/pages/main/navigation.dart';
 
-enum _ServerBrowserTab { nodes, configurations, subscriptions }
+enum ServerBrowserTab { nodes, configurations, subscriptions }
 
 class ServerBrowser extends StatefulWidget {
   const ServerBrowser({
     super.key,
     required this.controller,
     required this.scroll,
+    this.initialTab = ServerBrowserTab.nodes,
   });
   final ServersController controller;
   final ScrollController scroll;
+  final ServerBrowserTab initialTab;
   @override
   State<ServerBrowser> createState() => _ServerBrowserState();
 }
 
 class _ServerBrowserState extends State<ServerBrowser> {
   ServersController get controller => widget.controller;
-  _ServerBrowserTab tab = _ServerBrowserTab.nodes;
+  late ServerBrowserTab tab = widget.initialTab;
   int sourceId = -1;
   bool favoritesOnly = false;
   bool completeFavoritesOnly = false;
@@ -73,7 +75,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 0),
-          child: ShadTabs<_ServerBrowserTab>(
+          child: ShadTabs<ServerBrowserTab>(
             key: const ValueKey('server-resource-tabs'),
             value: tab,
             scrollable: true,
@@ -83,7 +85,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
             onChanged: (value) => setState(() => tab = value),
             tabs: [
               ShadTab(
-                value: _ServerBrowserTab.nodes,
+                value: ServerBrowserTab.nodes,
                 content: const SizedBox.shrink(),
                 height: 48,
                 child: Row(
@@ -99,7 +101,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
                 ),
               ),
               ShadTab(
-                value: _ServerBrowserTab.configurations,
+                value: ServerBrowserTab.configurations,
                 content: const SizedBox.shrink(),
                 height: 48,
                 child: Row(
@@ -115,7 +117,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
                 ),
               ),
               ShadTab(
-                value: _ServerBrowserTab.subscriptions,
+                value: ServerBrowserTab.subscriptions,
                 content: const SizedBox.shrink(),
                 height: 48,
                 child: Row(
@@ -134,7 +136,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
           ),
         ),
         Expanded(
-          child: tab == _ServerBrowserTab.subscriptions
+          child: tab == ServerBrowserTab.subscriptions
               ? SingleChildScrollView(
                   controller: widget.scroll,
                   padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 28),
@@ -142,7 +144,7 @@ class _ServerBrowserState extends State<ServerBrowser> {
                 )
               : _resources(
                   context,
-                  complete: tab == _ServerBrowserTab.configurations,
+                  complete: tab == ServerBrowserTab.configurations,
                 ),
         ),
       ],

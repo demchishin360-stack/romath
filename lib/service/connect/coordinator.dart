@@ -113,6 +113,10 @@ class ConnectionCoordinator with WidgetsBindingObserver {
   final _commands = CommandSerialExecutor();
   final state = ValueNotifier(const ConnectionView());
   final startupProbeFailure = ValueNotifier<int?>(null);
+
+  /// Connected, but the last check could not open sites. Unlike the one-time
+  /// notice above this stays until the connection changes or a check passes.
+  final sitesBlocked = ValueNotifier(false);
   Timer? _startupProbeTimer;
   final StartupProbeSessions _probeSessions;
   String? _startupProbeSessionId;
@@ -1199,6 +1203,7 @@ class ConnectionCoordinator with WidgetsBindingObserver {
     _startupProbeSessionId = null;
     _startupProbeScheduled = false;
     startupProbeFailure.value = null;
+    sitesBlocked.value = false;
   }
 
   bool _isCurrentStartupProbe(int epoch) =>
@@ -1260,11 +1265,19 @@ class ConnectionCoordinator with WidgetsBindingObserver {
       final reachable = await _probe(runtime);
       if (reachable == false && _appVisible && _isCurrentStartupProbe(epoch)) {
         startupProbeFailure.value = epoch;
+        sitesBlocked.value = true;
       }
     } catch (error) {
       // A reference probe is never a connection command or a startup failure.
       ygLogger('Startup node probe unavailable (${error.runtimeType})');
     }
+  }
+
+  /// A repair checked the running connection itself.
+  void reportSites({required bool open}) {
+    if (_closed) return;
+    sitesBlocked.value =
+        !open && state.value.phase == ConnectionPhase.connected;
   }
 
   /// Foreground UI consumes a current failure once, independently of VPN state.
@@ -1307,6 +1320,7 @@ class ConnectionCoordinator with WidgetsBindingObserver {
     _disposeStatus();
     _trafficPoll?.cancel();
     startupProbeFailure.dispose();
+    sitesBlocked.dispose();
     state.dispose();
   }
 }

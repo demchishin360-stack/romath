@@ -32,8 +32,19 @@ class _ConnectPageState extends State<ConnectPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) controller.initialize();
+      unawaited(_start());
     });
+  }
+
+  Future<void> _start() async {
+    if (!mounted) return;
+    await controller.initialize();
+    if (!ConnectController.connectWhenReady || !mounted) return;
+    ConnectController.connectWhenReady = false;
+    if (controller.ready &&
+        controller.connectionView.phase == ConnectionPhase.disconnected) {
+      await controller.connectionAction(context);
+    }
   }
 
   @override
@@ -170,6 +181,17 @@ class _ConnectPageState extends State<ConnectPage> {
                               measuringLatency: measuring,
                               onMeasureLatency: () =>
                                   controller.measureHomeServers(l),
+                              mode: controller.homeMode(),
+                              onMode: (mode) =>
+                                  controller.selectMode(context, mode),
+                              onChooseApps: () =>
+                                  controller.chooseModeApps(context),
+                              onBlockAds: (value) =>
+                                  controller.setBlockAds(context, value),
+                              trouble: state.sitesBlocked,
+                              onRepair: controller.canRepair
+                                  ? () => controller.openRepair(context)
+                                  : null,
                               onMethod: () =>
                                   controller.chooseTrafficMethod(context),
                             ),

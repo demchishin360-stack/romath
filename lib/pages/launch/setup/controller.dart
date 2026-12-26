@@ -1,131 +1,174 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
+import 'package:onexray/pages/advanced/tunnel/android/apps.dart';
+import 'package:onexray/pages/connect/controller.dart';
+import 'package:onexray/pages/connect/mode_card.dart';
 import 'package:onexray/pages/main/url.dart';
 import 'package:onexray/pages/shared/alert.dart';
 import 'package:onexray/pages/shared/page_cubit.dart';
+import 'package:onexray/pages/theme/dot_background.dart';
+import 'package:onexray/service/connect/settings.dart';
 import 'package:onexray/service/launch/setup.dart';
-import 'package:onexray/service/advanced/platform_policy.dart';
 import 'package:onexray/service/shared/failure.dart';
 import 'package:onexray/service/shared/menu/window/service.dart';
 
-enum SetupAction {
-  acceptPrivacy,
-  privacy,
-  back,
-  chooseRegion,
-  useTunnel,
-  useProxy,
-  finish,
-  retry,
-  openDataFolder,
-  quit,
-}
-
+@immutable
 class SetupPageState {
-  final SetupStep step;
-  final bool busy;
-  final SetupAction? activeAction;
-  final bool localReady;
-  final List<String>? regions;
-  final SetupFailure? failure;
-  final CaptureMode captureMode;
-
   const SetupPageState({
-    this.step = SetupStep.welcome,
     this.busy = true,
-    this.activeAction,
-    this.localReady = false,
+    this.complete = false,
     this.regions,
+    this.mode = HomeMode.direct,
+    this.apps = const [],
     this.failure,
-    this.captureMode = CaptureMode.tun,
   });
 
+  final bool busy;
+  final bool complete;
+
+  /// Null until the country is known; the saved default stays then.
+  final List<String>? regions;
+  final HomeMode mode;
+  final List<String> apps;
+  final SetupFailure? failure;
+
   SetupPageState copyWith({
-    SetupStep? step,
     bool? busy,
-    SetupAction? activeAction,
-    bool clearAction = false,
-    bool? localReady,
+    bool? complete,
     List<String>? regions,
+    HomeMode? mode,
+    List<String>? apps,
     SetupFailure? failure,
     bool clearFailure = false,
-    CaptureMode? captureMode,
   }) => SetupPageState(
-    step: step ?? this.step,
     busy: busy ?? this.busy,
-    activeAction: clearAction ? null : activeAction ?? this.activeAction,
-    localReady: localReady ?? this.localReady,
+    complete: complete ?? this.complete,
     regions: regions == null ? this.regions : List.unmodifiable(regions),
+    mode: mode ?? this.mode,
+    apps: apps == null ? this.apps : List.unmodifiable(apps),
     failure: clearFailure ? null : failure ?? this.failure,
-    captureMode: captureMode ?? this.captureMode,
   );
 }
 
+/// Everything around the key itself: consent, storage, mode and the first
+/// connection.
 class SetupController extends PageCubit<SetupPageState> {
-  final SetupService service;
-  bool _modeLoaded = false;
-
-  SetupController({SetupService? service})
-    : service = service ?? SetupService(),
-      super(const SetupPageState()) {
+  SetupController({
+    SetupService? service,
+    Future<List<String>?> Function(BuildContext, List<String>)? chooseApps,
+  }) : service = service ?? SetupService(),
+       _chooseApps = chooseApps ?? _pushApps,
+       super(const SetupPageState()) {
     unawaited(
       _perform(() async {
-        emit(state.copyWith(step: await this.service.currentStep()));
-        await _load();
+        // Nothing is stored before the person accepts the privacy summary.
+        if (await this.service.currentStep() == SetupStep.configuration) {
+          await _load();
+        }
       }, initial: true),
     );
   }
 
-  void handleAction(BuildContext context, SetupAction action) {
-    if (action == SetupAction.privacy) {
-      unawaited(context.push('${RouterPath.setup}/privacy'));
-      return;
-    }
-    if (state.busy) return;
-    if (action == SetupAction.useTunnel || action == SetupAction.useProxy) {
-      if (service.supportsProxy) {
-        emit(
-          state.copyWith(
-            captureMode: action == SetupAction.useProxy
-                ? CaptureMode.proxy
-                : CaptureMode.tun,
-            clearFailure: true,
-          ),
-        );
+  final SetupService service;
+  final Future<List<String>?> Function(BuildContext, List<String>) _chooseApps;
+  bool _loaded = false;
+
+  static Future<List<String>?> _pushApps(
+    BuildContext context,
+    List<String> selected,
+  ) => Navigator.of(context).push<List<String>>(
+    MaterialPageRoute(
+      builder: (_) => DotPage(
+        child: AndroidAppsPage(mode: 'included', selected: selected),
+      ),
+    ),
+  );
+
+  bool get supportsApps => service.platform == ConnectionPlatform.android;
+
+  HomeModeState get modeState => HomeModeState(
+    selected: state.mode,
+    regions: state.regions ?? const [],
+    appCount: state.apps.length,
+    supportsApps: supportsApps,
+  );
+
+  Future<void> _load() async {
+    if (_loaded) return;
+    await service.prepareLocal();
+    _loaded = true;
+    unawaited(_suggestRegion());
+  }
+
+  Future<void> _suggestRegion() async {
+    try {
+      final codes = await service.regionCodes();
+      // Without an answer the system language is still a fair hint for Russia,
+      // whose banks refuse foreign addresses.
+      final region =
+          await service.suggestRegion() ??
+          (WidgetsBinding.instance.platformDispatcher.locale.languageCode ==
+                  'ru'
+              ? 'RU'
+              : null);
+      if (region != null && codes.contains(region)) {
+        emit(state.copyWith(regions: [region]));
       }
-      return;
-    }
-    if (action == SetupAction.back) {
-      showWelcome();
-      return;
-    }
-    if (action != SetupAction.openDataFolder && action != SetupAction.quit) {
-      emit(state.copyWith(activeAction: action));
-    }
-    switch (action) {
-      case SetupAction.acceptPrivacy:
-        unawaited(acceptPrivacy());
-      case SetupAction.privacy || SetupAction.back:
-        break;
-      case SetupAction.useTunnel || SetupAction.useProxy:
-        break;
-      case SetupAction.chooseRegion:
-        unawaited(chooseRegion(context));
-      case SetupAction.finish:
-        unawaited(finish());
-      case SetupAction.retry:
-        unawaited(retry());
-      case SetupAction.openDataFolder:
-        unawaited(_openDataFolder(context));
-      case SetupAction.quit:
-        unawaited(WindowService().quit());
+    } catch (_) {
+      // Only a convenience; the mode can be changed on the home screen.
     }
   }
 
-  Future<void> _openDataFolder(BuildContext context) async {
+  /// Runs before the first key is stored. False leaves the failure on screen.
+  Future<bool> prepare() async {
+    if (_loaded) return true;
+    await _perform(() async {
+      await service.acceptPrivacy();
+      await _load();
+    });
+    return _loaded;
+  }
+
+  Future<void> retry() => _perform(() async {
+    if (await service.currentStep() == SetupStep.configuration) await _load();
+  });
+
+  Future<void> selectMode(BuildContext context, HomeMode mode) async {
+    if (state.busy) return;
+    if (mode == HomeMode.apps) {
+      final apps = await _chooseApps(context, state.apps);
+      if (apps == null || apps.isEmpty) return;
+      emit(state.copyWith(mode: mode, apps: apps));
+    } else {
+      emit(state.copyWith(mode: mode));
+    }
+  }
+
+  /// Leaves the first run. [connect] starts the VPN on the home screen.
+  Future<void> finish({required bool connect}) async {
+    if (!await prepare()) return;
+    await _perform(() async {
+      await service.finish(
+        regions: state.regions,
+        trafficMode: state.mode == HomeMode.direct
+            ? TrafficMode.smart
+            : TrafficMode.allVpn,
+        includedApps: state.mode == HomeMode.apps ? state.apps : null,
+      );
+      ConnectController.connectWhenReady = connect;
+      emit(state.copyWith(complete: true));
+    });
+  }
+
+  void openPrivacy(BuildContext context) =>
+      unawaited(context.push('${RouterPath.setup}/privacy'));
+
+  void goConnect(BuildContext context) => context.go(RouterPath.connect);
+
+  Future<void> openDataFolder(BuildContext context) async {
     try {
       await service.openDataFolder();
     } catch (_) {
@@ -138,57 +181,9 @@ class SetupController extends PageCubit<SetupPageState> {
     }
   }
 
-  Future<void> _load() async {
-    if (state.step != SetupStep.configuration) return;
-    emit(state.copyWith(localReady: false));
-    await service.prepareLocal();
-    final configuration = await service.configuration();
-    final codes = await service.regionCodes();
-    emit(
-      state.copyWith(
-        localReady: true,
-        captureMode: _modeLoaded
-            ? state.captureMode
-            : configuration.policy.captureMode,
-      ),
-    );
-    _modeLoaded = true;
-    if (state.regions == null) {
-      final region = await service.suggestRegion();
-      if (region != null && codes.contains(region)) {
-        emit(state.copyWith(regions: [region]));
-      }
-    }
-  }
+  void quit() => unawaited(WindowService().quit());
 
-  Future<void> retry() => _perform(_load);
-
-  void showWelcome() =>
-      emit(state.copyWith(step: SetupStep.welcome, clearFailure: true));
-
-  Future<void> acceptPrivacy() => _perform(() async {
-    await service.acceptPrivacy();
-    emit(state.copyWith(step: SetupStep.configuration, clearAction: true));
-    await _load();
-  });
-
-  Future<void> chooseRegion(BuildContext context) => _perform(() async {
-    final regions = await context.push<List<String>>(
-      '${RouterPath.setup}/region',
-      extra: state.regions ?? const <String>[],
-    );
-    if (regions != null) emit(state.copyWith(regions: regions));
-  });
-
-  Future<void> finish() => _perform(() async {
-    await service.finish(
-      regions: state.regions,
-      captureMode: state.captureMode,
-    );
-    emit(state.copyWith(step: SetupStep.complete));
-  });
-
-  void goConnect(BuildContext context) => context.go(RouterPath.connect);
+  bool get storageBlocked => state.failure?.component == 'database';
 
   String failureText(AppLocalizations l10n) =>
       switch (state.failure?.component) {
@@ -217,7 +212,7 @@ class SetupController extends PageCubit<SetupPageState> {
         ),
       );
     } finally {
-      emit(state.copyWith(busy: false, clearAction: true));
+      emit(state.copyWith(busy: false));
     }
   }
 }

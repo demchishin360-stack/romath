@@ -3,6 +3,7 @@ import 'package:onexray/core/pigeon/messages.g.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/connect/dialogs.dart';
 import 'package:onexray/pages/shared/alert.dart';
+import 'package:onexray/service/advanced/platform_policy.dart';
 import 'package:onexray/service/connect/coordinator.dart';
 import 'package:onexray/service/connect/failure.dart';
 import 'package:onexray/service/connect/runtime.dart';
@@ -58,6 +59,7 @@ Future<ConnectionConfiguration?> applyConnectionChange(
   ConnectionCoordinator coordinator,
   Map<String, dynamic> values, {
   required String Function(ConnectionSettings) label,
+  PlatformPolicy? policy,
   bool affectsRuntime = true,
   Future<void> Function()? writeAssets,
   Future<void> Function()? validateAssets,
@@ -69,7 +71,7 @@ Future<ConnectionConfiguration?> applyConnectionChange(
       ...current.connection.toJson(),
       ...values,
     }),
-    policy: current.policy,
+    policy: policy ?? current.policy,
   );
   if (next.encode() == current.encode() && writeAssets == null) return current;
   if (!context.mounted) return null;

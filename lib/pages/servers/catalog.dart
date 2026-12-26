@@ -56,6 +56,20 @@ mixin ServerLabels {
       : l.prototypeAvailableLatency(row.delay);
 }
 
+extension ServerSpeed on ServerLabels {
+  /// Plain words instead of the protocol; the exact number stands beside them.
+  String speedLabel(AppLocalizations l, CoreConfigData row) =>
+      row.delay == PingDelayConstants.unknown
+      ? l.prototypeNotTested
+      : !PingDelayConstants.isSuccessful(row.delay)
+      ? l.serverNoAnswer
+      : row.delay <= 500
+      ? l.serverFast
+      : row.delay <= 1000
+      ? l.serverMedium
+      : l.serverSlow;
+}
+
 mixin ServerGroups on ServerLabels {
   String get query;
   List<CoreConfigData> get servers => catalog.servers;

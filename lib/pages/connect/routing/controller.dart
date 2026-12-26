@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:onexray/core/db/database/database.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/pages/connect/dialogs.dart';
+import 'package:onexray/pages/connect/routing/smart/exit_picker_controller.dart';
 import 'package:onexray/pages/main/navigation.dart';
 import 'package:onexray/pages/shared/alert.dart';
 import 'package:onexray/pages/shared/connection_action.dart';
@@ -18,6 +19,7 @@ import 'package:onexray/service/connect/routing/custom/service.dart';
 import 'package:onexray/service/connect/routing/link/importer.dart';
 import 'package:onexray/service/connect/settings.dart';
 import 'package:onexray/service/advanced/platform_policy.dart';
+import 'package:onexray/service/servers/server.dart';
 import 'package:onexray/service/shared/failure.dart';
 
 class RoutingPageState {
@@ -375,6 +377,48 @@ class RoutingPageController extends PageCubit<RoutingPageState> {
             !state.completeConfiguration &&
             current.trafficMode != TrafficMode.allVpn,
         label: (_) => l.routingBlockAds,
+      );
+      if (saved != null && isPageActive && operation == _operationRevision) {
+        _configurationRevision++;
+        _update(configuration: saved);
+      }
+    } catch (failure) {
+      if (isPageActive && operation == _operationRevision) {
+        _update(error: appFailureMessage(l, failure));
+      }
+    } finally {
+      if (operation == _operationRevision) _update(busy: false);
+    }
+  }
+
+  /// The server every connection leaves through, whatever the routing mode.
+  Future<void> chooseFinalExit(BuildContext context) async {
+    final settings = state.configuration?.connection;
+    if (state.busy || settings == null || state.completeConfiguration) return;
+    final choice = await context.pushScoped<ServerExitChoice>(
+      AppPageDestination.serverFinalExitPicker,
+      extra: ServerExitPickerParams(
+        selectedId: settings.configuredFinalExitId,
+        excludedIds: {
+          if (settings.selection.kind == SelectionKind.server)
+            settings.selection.id!,
+        },
+      ),
+    );
+    if (choice == null || !context.mounted || !isPageActive) return;
+    final l = AppLocalizations.of(context)!;
+    final operation = ++_operationRevision;
+    _update(busy: true, error: null);
+    try {
+      final saved = await applyConnectionChange(
+        context,
+        coordinator,
+        {'finalExitId': choice.id},
+        validateAssets: () => ServerAssetService(
+          database: db,
+          coordinator: coordinator,
+        ).validateFinalExit(choice.id),
+        label: (_) => l.prototypeVpnFinalExit,
       );
       if (saved != null && isPageActive && operation == _operationRevision) {
         _configurationRevision++;

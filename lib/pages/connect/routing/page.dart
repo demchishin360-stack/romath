@@ -202,6 +202,18 @@ class _RoutingPageState extends State<RoutingPage> {
                                   : (value) =>
                                         controller.setBlockAds(context, value),
                             ),
+                            if (!state.completeConfiguration)
+                              SettingRow(
+                                key: const ValueKey('routing-final-exit'),
+                                title: l.prototypeVpnFinalExit,
+                                value: settings.configuredFinalExitId == null
+                                    ? l.prototypeNotSet
+                                    : l.prototypeCurrentSelection,
+                                showChevron: true,
+                                enabled: !state.busy,
+                                onTap: () =>
+                                    controller.chooseFinalExit(context),
+                              ),
                           ],
                         ),
                         SettingSection(

@@ -44,7 +44,6 @@ void main() {
       '/splash',
       '/setup',
       '/setup/privacy',
-      '/setup/region',
       '/privacy',
       '/firstRun',
       '/advanced',

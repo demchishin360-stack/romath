@@ -107,6 +107,7 @@ void main() {
     Locale locale = const Locale('en'),
     Size size = const Size(390, 844),
     bool fullPage = false,
+    bool browserPage = false,
     double textScale = 1,
   }) async {
     tester.view.devicePixelRatio = 1;
@@ -121,7 +122,11 @@ void main() {
               ManualOrderPage(params: state.extra! as ManualOrderParams),
         ),
       ],
-      home: (_) => fullPage
+      home: (_) => browserPage
+          ? ServerBrowserPage(
+              params: ServerBrowserParams(controller, ServerBrowserTab.nodes),
+            )
+          : fullPage
           ? ServersPage(controller: controller)
           : Builder(
               builder: (context) => Scaffold(
@@ -446,8 +451,8 @@ void main() {
         tester,
         () => controller.catalog.manualGroups.length == 30,
       );
-      await pump(tester, fullPage: true);
-      final context = tester.element(find.byType(ServersPage));
+      await pump(tester, browserPage: true);
+      final context = tester.element(find.byType(ServerBrowserPage));
       final l = AppLocalizations.of(context)!;
       final sources = find.text(l.prototypeSubscriptions).first;
       await tester.ensureVisible(sources);
@@ -484,8 +489,8 @@ void main() {
         ),
       );
       await settleUntil(tester, () => controller.sources.length == 1);
-      await pump(tester, size: const Size(1200, 900), fullPage: true);
-      final context = tester.element(find.byType(ServersPage));
+      await pump(tester, size: const Size(1200, 900), browserPage: true);
+      final context = tester.element(find.byType(ServerBrowserPage));
       final l = AppLocalizations.of(context)!;
       expect(find.text(l.prototypeSubscriptions), findsOneWidget);
 
@@ -699,7 +704,7 @@ void main() {
       final add = find.byKey(const ValueKey('servers-add'));
       expect(add.hitTestable(), findsOneWidget);
       expect(tester.widget<IconButton>(add).onPressed, isNotNull);
-      expect(tester.widget<IconButton>(add).tooltip, l.prototypeAddServer);
+      expect(tester.widget<IconButton>(add).tooltip, l.keyAddTitle);
       expect(find.byTooltip(l.manualGroupNew), findsNothing);
       expect(
         tester.getSize(find.text(l.prototypeServers)).width,
@@ -710,7 +715,9 @@ void main() {
         find.widgetWithText(FilledButton, l.prototypeAddServers).hitTestable(),
         findsOneWidget,
       );
-      final groups = find.byTooltip(l.manualGroupsTitle);
+      await tester.tap(find.byKey(const ValueKey('servers-menu')));
+      await settle(tester);
+      final groups = find.byKey(const ValueKey('servers-menu-groups'));
       expect(groups.hitTestable(), findsOneWidget);
       await tester.tap(groups);
       await settle(tester);

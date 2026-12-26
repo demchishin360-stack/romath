@@ -20,6 +20,7 @@ import 'package:onexray/l10n/localizations/app_localizations.dart';
 import 'package:onexray/service/settings/language/locale.dart';
 import 'package:onexray/pages/connect/controller.dart';
 import 'package:onexray/pages/connect/dot_widgets.dart';
+import 'package:onexray/pages/connect/mode_card.dart';
 import 'package:onexray/pages/connect/provider_picker.dart';
 import 'package:onexray/pages/connect/view.dart';
 import 'package:onexray/pages/connect/target_picker.dart';
@@ -418,6 +419,83 @@ void main() {
     expect(coordinator.saved.encode(), before);
     expect(coordinator.applyCount, 0);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home modes switch routing and the app filter together', (
+    tester,
+  ) async {
+    final coordinator = _Coordinator()
+      ..saved = ConnectionConfiguration()
+      ..state.value = const ConnectionView();
+    List<String>? answer;
+    var asked = 0;
+    final controller = ConnectController(
+      database: coordinator.db,
+      coordinator: coordinator,
+      platform: ConnectionPlatform.android,
+      chooseApps: (_, _) async {
+        asked++;
+        return answer;
+      },
+    )..configuration = coordinator.saved;
+    addTearDown(controller.close);
+    addTearDown(coordinator.dispose);
+    addTearDown(coordinator.db.close);
+    await tester.pumpWidget(_testApp(const Scaffold(body: SizedBox())));
+    final context = tester.element(find.byType(Scaffold));
+    Map<String, dynamic> android() =>
+        coordinator.saved.policy.toJson()['android'] as Map<String, dynamic>;
+
+    expect(controller.homeMode()!.selected, HomeMode.direct);
+    await controller.selectMode(context, HomeMode.all);
+    expect(coordinator.saved.connection.trafficMode, TrafficMode.allVpn);
+    expect(controller.homeMode()!.selected, HomeMode.all);
+    expect(android()['appScope'], 'all');
+
+    // Backing out of the app list keeps the previous mode.
+    // The fake reports a connection after every save; stay offline here.
+    coordinator.state.value = const ConnectionView();
+    if (!context.mounted) return;
+    await controller.selectMode(context, HomeMode.apps);
+    expect(asked, 1);
+    expect(controller.homeMode()!.selected, HomeMode.all);
+
+    answer = ['org.telegram.messenger'];
+    coordinator.state.value = const ConnectionView();
+    if (!context.mounted) return;
+    await controller.selectMode(context, HomeMode.apps);
+    expect(android()['appScope'], 'included');
+    expect(controller.homeMode()!.selected, HomeMode.apps);
+    expect(controller.homeMode()!.appCount, 1);
+
+    coordinator.state.value = const ConnectionView();
+    if (!context.mounted) return;
+    await controller.selectMode(context, HomeMode.direct);
+    expect(android()['appScope'], 'all');
+    expect(android()['includedAppPackageNames'], answer);
+    expect(coordinator.saved.connection.trafficMode, TrafficMode.smart);
+
+    // The remembered list is used without asking again.
+    coordinator.state.value = const ConnectionView();
+    if (!context.mounted) return;
+    await controller.selectMode(context, HomeMode.apps);
+    expect(asked, 2);
+    expect(controller.homeMode()!.selected, HomeMode.apps);
+    answer = [];
+    coordinator.state.value = const ConnectionView();
+    if (!context.mounted) return;
+    await controller.chooseModeApps(context);
+    expect(controller.homeMode()!.selected, HomeMode.all);
+
+    coordinator.state.value = const ConnectionView();
+    if (!context.mounted) return;
+    await controller.setBlockAds(context, true);
+    expect(coordinator.saved.connection.smart.blockAds, isTrue);
+    controller.configuration = ConnectionConfiguration(
+      connection: ConnectionSettings(expert: true, rawId: 9),
+    );
+    expect(controller.homeMode(), isNull);
+    expect(controller.canRepair, isFalse);
   });
 
   testWidgets(

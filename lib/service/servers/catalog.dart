@@ -187,6 +187,12 @@ class ServerCatalog {
 
   bool selectable(CoreConfigData row) => _active(row) && display(row).readable;
 
+  /// One complete read. The first event of [watch] may hold only a part.
+  static Future<ServerCatalog> read(AppDatabase db) async => ServerCatalog(
+    servers: await db.coreConfigDao.allActiveServerRows(),
+    sources: await db.subscriptionDao.allRows,
+  );
+
   static Stream<ServerCatalog> watch(AppDatabase db, {AppEventBus? eventBus}) =>
       Stream.multi((sink) {
         final bus = eventBus ?? AppEventBus.instance;

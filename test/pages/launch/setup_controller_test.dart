@@ -1,23 +1,15 @@
 import 'package:drift/native.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:onexray/core/constants/preferences.dart';
 import 'package:onexray/core/db/database/database.dart';
-import 'package:onexray/l10n/localizations/app_localizations.dart';
-import 'package:onexray/service/settings/language/locale.dart';
+import 'package:onexray/pages/connect/controller.dart';
+import 'package:onexray/pages/connect/mode_card.dart';
 import 'package:onexray/pages/launch/setup/controller.dart';
-import 'package:onexray/pages/launch/setup/view.dart';
-import 'package:onexray/pages/connect/routing/smart/regions.dart';
-import 'package:onexray/pages/main/url.dart';
-import 'package:onexray/pages/theme/theme.dart';
 import 'package:onexray/service/advanced/platform_policy.dart';
 import 'package:onexray/service/connect/runtime.dart';
 import 'package:onexray/service/connect/settings.dart';
-import 'package:onexray/service/connect/routing/region_catalog.dart';
 import 'package:onexray/service/launch/setup.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -30,230 +22,142 @@ void main() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
   });
-  setUp(() async => SharedPreferencesAsync().clear());
+  setUp(() async {
+    await SharedPreferencesAsync().clear();
+    ConnectController.connectWhenReady = false;
+  });
 
-  for (final completedBeforePrivacy in [true, false]) {
-    test(
-      'real setup saves after firstRun becomes false '
-      '${completedBeforePrivacy ? 'before privacy' : 'on the configuration page'}',
-      () async {
-        final preferences = PreferencesKey();
-        await preferences.saveFirstRun(!completedBeforePrivacy);
-        final database = AppDatabase.forTesting(NativeDatabase.memory());
-        addTearDown(database.close);
-        final service = _LocalSetupService(database);
-        final controller = SetupController(service: service);
-        addTearDown(controller.close);
-        await _idle(controller);
-        expect(controller.state.step, SetupStep.welcome);
-
-        await controller.acceptPrivacy();
-        expect(controller.state.step, SetupStep.configuration);
-        expect(controller.state.localReady, isTrue);
-        expect(controller.state.regions, ['RU']);
-        if (!completedBeforePrivacy) await preferences.saveFirstRun(false);
-        expect(await service.currentStep(), SetupStep.complete);
-
-        await controller.finish();
-
-        final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
-        expect(
-          controller.state.failure,
-          isNull,
-          reason: controller.failureText(l10n),
-        );
-        expect(controller.state.step, SetupStep.complete);
-        expect(controller.state.busy, isFalse);
-        expect((await service.configuration()).connection.smart.directRegions, [
-          'RU',
-        ]);
-        expect(await preferences.readFirstRun(), isFalse);
-      },
-    );
-  }
-
-  test('privacy and configuration require explicit completion', () async {
+  test('nothing is prepared before the person acts', () async {
     final service = _SetupService();
     final controller = SetupController(service: service);
     addTearDown(controller.close);
     await _idle(controller);
-    expect(controller.state.step, SetupStep.welcome);
     expect(service.preparations, 0);
+    expect(service.step, SetupStep.welcome);
 
-    await controller.acceptPrivacy();
-    expect(controller.state.step, SetupStep.configuration);
+    expect(await controller.prepare(), isTrue);
+    await pumpEventQueue();
+    expect(service.step, SetupStep.configuration);
+    expect(service.preparations, 1);
     expect(controller.state.regions, ['RU']);
-    expect(service.savedRegions, isNull);
+    expect(await controller.prepare(), isTrue);
+    expect(service.preparations, 1);
     expect(service.finishes, 0);
-
-    controller.showWelcome();
-    await controller.acceptPrivacy();
-    expect(controller.state.step, SetupStep.configuration);
-    expect(service.finishes, 0);
-    await controller.finish();
-    expect(controller.state.step, SetupStep.complete);
-    expect(service.savedRegions, ['RU']);
-    expect(service.finishes, 1);
   });
 
-  test(
-    'unknown region remains optional without using default CN as a guess',
-    () async {
-      final service = _SetupService()
-        ..step = SetupStep.configuration
-        ..suggestedRegion = 'UNKNOWN';
-      final controller = SetupController(service: service);
-      addTearDown(controller.close);
-      await _idle(controller);
-      expect(controller.state.regions, isNull);
-      expect(controller.state.localReady, isTrue);
-      expect(service.finishes, 0);
-      await controller.finish();
-      expect(service.savedRegions, isNull);
-      expect(controller.state.step, SetupStep.complete);
-    },
-  );
-
-  test('local failure can retry without entering another step', () async {
-    final service = _SetupService()
-      ..step = SetupStep.configuration
-      ..localFailure = true;
+  test('the real service saves the chosen mode and asks to connect', () async {
+    final preferences = PreferencesKey();
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(database.close);
+    final service = _LocalSetupService(database);
     final controller = SetupController(service: service);
     addTearDown(controller.close);
     await _idle(controller);
+    await controller.prepare();
+    await pumpEventQueue();
+    await controller.finish(connect: true);
+    expect(controller.state.failure, isNull);
+    expect(controller.state.complete, isTrue);
+    expect(ConnectController.connectWhenReady, isTrue);
+    expect(await preferences.readFirstRun(), isFalse);
+    expect(await service.currentStep(), SetupStep.complete);
+    final saved = await service.configuration();
+    expect(saved.connection.smart.directRegions, ['RU']);
+    expect(saved.connection.trafficMode, TrafficMode.smart);
+    expect((saved.policy.toJson()['android'] as Map)['appScope'], 'all');
+  });
+
+  testWidgets('chosen apps limit the VPN; an empty choice changes nothing', (
+    tester,
+  ) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      Builder(
+        builder: (value) {
+          context = value;
+          return const SizedBox();
+        },
+      ),
+    );
+    await tester.runAsync(() async {
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      final service = _LocalSetupService(
+        database,
+        platform: ConnectionPlatform.android,
+      );
+      List<String>? answer = const [];
+      final controller = SetupController(
+        service: service,
+        chooseApps: (_, _) async => answer,
+      );
+      await _idle(controller);
+      await controller.prepare();
+      if (!context.mounted) return;
+      await controller.selectMode(context, HomeMode.apps);
+      expect(controller.state.mode, HomeMode.direct);
+      answer = const ['org.telegram.messenger'];
+      if (!context.mounted) return;
+      await controller.selectMode(context, HomeMode.apps);
+      expect(controller.modeState.appCount, 1);
+      await controller.finish(connect: false);
+      expect(ConnectController.connectWhenReady, isFalse);
+      final saved = await service.configuration();
+      expect(saved.connection.trafficMode, TrafficMode.allVpn);
+      final android = saved.policy.toJson()['android'] as Map;
+      expect(android['appScope'], 'included');
+      expect(android['includedAppPackageNames'], ['org.telegram.messenger']);
+      await controller.close();
+      await database.close();
+    });
+  });
+
+  test('an unknown region is never guessed', () async {
+    final service = _SetupService()
+      ..step = SetupStep.configuration
+      ..suggestedRegion = 'UNKNOWN';
+    final controller = SetupController(service: service);
+    addTearDown(controller.close);
+    await _idle(controller);
+    await pumpEventQueue();
+    expect(controller.state.regions, isNull);
+    await controller.finish(connect: false);
+    expect(service.savedRegions, isNull);
+    expect(controller.state.complete, isTrue);
+  });
+
+  test('a storage failure stops the import and can be retried', () async {
+    final service = _SetupService()..localFailure = true;
+    final controller = SetupController(service: service);
+    addTearDown(controller.close);
+    await _idle(controller);
+    expect(await controller.prepare(), isFalse);
     expect(controller.state.failure?.component, 'local');
-    expect(controller.state.localReady, isFalse);
-    expect(controller.state.step, SetupStep.configuration);
+    await controller.finish(connect: true);
+    expect(service.finishes, 0);
+    expect(ConnectController.connectWhenReady, isFalse);
 
     service.localFailure = false;
     await controller.retry();
     expect(controller.state.failure, isNull);
-    expect(controller.state.localReady, isTrue);
-    expect(controller.state.step, SetupStep.configuration);
-    expect(service.finishes, 0);
+    expect(await controller.prepare(), isTrue);
   });
 
-  test('save failure preserves the draft and allows retry', () async {
+  test('a failed save keeps the first run open', () async {
     final service = _SetupService()
       ..step = SetupStep.configuration
       ..saveFailure = true;
     final controller = SetupController(service: service);
     addTearDown(controller.close);
     await _idle(controller);
-    await controller.finish();
-    expect(controller.state.step, SetupStep.configuration);
-    expect(controller.state.regions, ['RU']);
+    await controller.finish(connect: true);
+    expect(controller.state.complete, isFalse);
     expect(controller.state.busy, isFalse);
     expect(controller.state.failure, isNotNull);
+    expect(ConnectController.connectWhenReady, isFalse);
     service.saveFailure = false;
-    await controller.finish();
-    expect(controller.state.step, SetupStep.complete);
+    await controller.finish(connect: true);
+    expect(controller.state.complete, isTrue);
   });
-
-  for (final platform in [ConnectionPlatform.ios, ConnectionPlatform.windows]) {
-    testWidgets('merged configuration reuses selector routes on $platform', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1160, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final service = _SetupService(platform: platform)
-        ..step = SetupStep.configuration
-        ..suggestedRegion = null;
-      final controller = SetupController(service: service);
-      addTearDown(controller.close);
-      await _idle(controller);
-      expect(controller.state.localReady, isTrue);
-
-      final router = GoRouter(
-        initialLocation: '/setup',
-        routes: [
-          GoRoute(
-            path: '/setup',
-            builder: (context, _) =>
-                BlocBuilder<SetupController, SetupPageState>(
-                  bloc: controller,
-                  builder: (context, state) => SetupView(
-                    state: state,
-                    onAction: (action) =>
-                        controller.handleAction(context, action),
-                  ),
-                ),
-          ),
-          ...RouterPath.router.configuration.routes
-              .whereType<GoRoute>()
-              .where((route) => route.path == '/setup/region')
-              .map(
-                (route) => GoRoute(
-                  path: route.path,
-                  redirect: route.redirect,
-                  builder: (context, state) {
-                    final page =
-                        route.builder!(context, state) as DirectRegionsPage;
-                    return DirectRegionsPage(
-                      selectedCodes: page.selectedCodes,
-                      loadRegions: () async => RegionCatalog.fromJson(
-                        {
-                          'geosite': <String, dynamic>{},
-                          'geoip': {
-                            for (final code in ['CN', 'RU', 'US']) code: [code],
-                          },
-                        },
-                        geositeCodes: [],
-                        geoipCodes: ['CN', 'RU', 'US'],
-                      ),
-                    );
-                  },
-                ),
-              ),
-        ],
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        MaterialApp.router(
-          routerConfig: router,
-          theme: AppTheme.light,
-          locale: const Locale('en'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalePolicy.localizationsDelegates,
-          builder: (_, child) =>
-              ShadTheme(data: AppTheme.shad(Brightness.light), child: child!),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Xray outbound interface'), findsNothing);
-
-      await tester.tap(find.text('Choose your country or region'));
-      await tester.pumpAndSettle();
-      expect(find.byType(DirectRegionsPage), findsOneWidget);
-      await tester.tap(find.text('Russia'));
-      router.pop();
-      await tester.pumpAndSettle();
-      expect(controller.state.regions, isNull);
-
-      await tester.tap(find.text('Choose your country or region'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Russia'));
-      await tester.tap(find.text('Mainland China'));
-      await tester.tap(find.text('United States'));
-      await tester.tap(find.text('United States'));
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      expect(controller.state.regions, ['RU', 'CN']);
-      expect(find.text('Russia · Mainland China'), findsOneWidget);
-      expect(controller.state.step, SetupStep.configuration);
-      expect(service.savedRegions, isNull);
-      expect(service.finishes, 0);
-
-      await tester.tap(find.text('Go to Home'));
-      await tester.pumpAndSettle();
-      expect(service.savedRegions, ['RU', 'CN']);
-      expect(controller.state.step, SetupStep.complete);
-      expect(tester.takeException(), isNull);
-    });
-  }
 }
 
 Future<void> _idle(SetupController controller) async {
@@ -265,20 +169,21 @@ Future<void> _idle(SetupController controller) async {
 // Only external preparation and region lookup are replaced. Step decisions,
 // completion and database persistence use the production SetupService.
 class _LocalSetupService extends SetupService {
-  _LocalSetupService(AppDatabase database)
-    : super(
-        database: database,
-        platform: ConnectionPlatform.macos,
-        prepareLocal: () async {},
-        readRegionCodes: () async => ['CN', 'RU'],
-      );
+  _LocalSetupService(
+    AppDatabase database, {
+    super.platform = ConnectionPlatform.macos,
+  }) : super(
+         database: database,
+         prepareLocal: () async {},
+         readRegionCodes: () async => ['CN', 'RU'],
+       );
 
   @override
   Future<String?> suggestRegion() async => 'RU';
 }
 
 class _SetupService extends SetupService {
-  _SetupService({super.platform = ConnectionPlatform.ios});
+  _SetupService() : super(platform: ConnectionPlatform.ios);
   SetupStep step = SetupStep.welcome;
   bool localFailure = false;
   bool saveFailure = false;
@@ -310,7 +215,12 @@ class _SetupService extends SetupService {
   Future<String?> suggestRegion() async => suggestedRegion;
 
   @override
-  Future<void> finish({List<String>? regions, CaptureMode? captureMode}) async {
+  Future<void> finish({
+    List<String>? regions,
+    CaptureMode? captureMode,
+    TrafficMode? trafficMode,
+    List<String>? includedApps,
+  }) async {
     if (saveFailure) throw StateError('Cannot save');
     savedRegions = regions;
     finishes++;

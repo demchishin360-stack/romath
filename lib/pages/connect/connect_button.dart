@@ -233,9 +233,7 @@ class _ConnectMarkState extends State<ConnectMark>
               style: style,
               off: widget.failed ? palette.destructive : palette.borderStrong,
               on: palette.primary,
-              alarm: style.material
-                  ? oklch(.64, .2, 25)
-                  : palette.restarting,
+              alarm: style.material ? oklch(.64, .2, 25) : palette.restarting,
               disc: !style.material
                   ? null
                   : widget.connected

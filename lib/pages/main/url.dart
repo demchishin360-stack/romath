@@ -36,6 +36,8 @@ import 'package:onexray/pages/main/adaptive_shell.dart';
 import 'package:onexray/pages/main/advanced.dart';
 import 'package:onexray/pages/main/dialog_page.dart';
 import 'package:onexray/pages/main/modal_route_observer.dart';
+import 'package:onexray/pages/connect/repair/page.dart';
+import 'package:onexray/pages/servers/key/page.dart';
 import 'package:onexray/pages/main/navigation.dart';
 import 'package:onexray/pages/shared/widgets/adaptive_dialog.dart';
 import 'package:onexray/pages/shared/widgets/page_app_bar.dart';
@@ -103,13 +105,6 @@ abstract final class RouterPath {
       GoRoute(
         path: '/setup/privacy',
         builder: (_, _) => const SetupPrivacyPage(),
-      ),
-      GoRoute(
-        path: '/setup/region',
-        redirect: (_, state) =>
-            state.extra is List<String> ? null : RouterPath.setup,
-        builder: (_, state) =>
-            DirectRegionsPage(selectedCodes: state.extra as List<String>),
       ),
       GoRoute(path: RouterPath.privacy, redirect: (_, _) => RouterPath.setup),
       GoRoute(path: RouterPath.firstRun, redirect: (_, _) => RouterPath.setup),
@@ -248,6 +243,13 @@ final _pageRoutes = <_PageRoute>[
     ),
   ),
   _route(
+    AppPageDestination.serverBrowser,
+    (_, state) => _withExtra<ServerBrowserParams>(
+      state,
+      (params) => ServerBrowserPage(params: params),
+    ),
+  ),
+  _route(
     AppPageDestination.serverManualGroups,
     (_, state) => _withExtra<ServersController>(
       state,
@@ -358,6 +360,8 @@ final _pageRoutes = <_PageRoute>[
     AppPageDestination.routingDataFile,
     (_, state) => _withExtra<int>(state, (id) => GeoDataFilePage(fileId: id)),
   ),
+  _route(AppPageDestination.addKey, (_, _) => const AddKeyPage()),
+  _route(AppPageDestination.repair, (_, _) => const RepairPage()),
   _route(
     AppPageDestination.serversImport,
     (_, state) => ServersImportPage(initialText: state.extra as String?),

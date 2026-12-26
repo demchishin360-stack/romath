@@ -98,7 +98,12 @@ class SetupService {
     await _db.connectionConfigDao.commit(configurationJson: value.encode());
   }
 
-  Future<void> finish({List<String>? regions, CaptureMode? captureMode}) async {
+  Future<void> finish({
+    List<String>? regions,
+    CaptureMode? captureMode,
+    TrafficMode? trafficMode,
+    List<String>? includedApps,
+  }) async {
     await prepareLocal();
     final previous = await configuration();
     final mode = supportsProxy
@@ -119,7 +124,14 @@ class SetupService {
     }
     final policy = previous.policy.toJson();
     if (supportsProxy) policy['captureMode'] = mode.name;
+    if (includedApps != null && platform == ConnectionPlatform.android) {
+      (policy['android'] as Map<String, dynamic>).addAll({
+        'appScope': 'included',
+        'includedAppPackageNames': includedApps,
+      });
+    }
     final connection = previous.connection.toJson();
+    if (trafficMode != null) connection['trafficMode'] = trafficMode.name;
     if (normalizedRegions != null) {
       connection['smart'] = {
         ...previous.connection.smart.toJson(),

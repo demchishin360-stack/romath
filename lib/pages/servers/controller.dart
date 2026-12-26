@@ -244,7 +244,7 @@ class ServersController extends PageCubit<ServersPageState>
   }
 
   Future<void> addServers(BuildContext context) =>
-      context.pushScoped(AppPageDestination.serversImport);
+      context.pushScoped(AppPageDestination.addKey);
   Future<void> run(BuildContext context, Future<void> Function() action) async {
     await runConnectionAction(context, coordinator, action);
   }
