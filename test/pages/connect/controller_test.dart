@@ -32,6 +32,7 @@ import 'package:onexray/service/connect/compiler.dart';
 import 'package:onexray/service/connect/coordinator.dart';
 import 'package:onexray/service/connect/resolver.dart';
 import 'package:onexray/service/shared/share/configuration_transfer.dart';
+import 'package:onexray/service/connect/routing/custom/state.dart';
 import 'package:onexray/service/connect/runtime.dart';
 import 'package:onexray/service/connect/runtime_host.dart';
 import 'package:onexray/service/connect/settings.dart';
@@ -442,14 +443,15 @@ void main() {
     addTearDown(coordinator.dispose);
     addTearDown(coordinator.db.close);
     await tester.pumpWidget(_testApp(const Scaffold(body: SizedBox())));
+    final l = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
     final context = tester.element(find.byType(Scaffold));
     Map<String, dynamic> android() =>
         coordinator.saved.policy.toJson()['android'] as Map<String, dynamic>;
 
-    expect(controller.homeMode()!.selected, HomeMode.direct);
+    expect(controller.homeMode(l)!.selected, HomeMode.direct);
     await controller.selectMode(context, HomeMode.all);
     expect(coordinator.saved.connection.trafficMode, TrafficMode.allVpn);
-    expect(controller.homeMode()!.selected, HomeMode.all);
+    expect(controller.homeMode(l)!.selected, HomeMode.all);
     expect(android()['appScope'], 'all');
 
     // Backing out of the app list keeps the previous mode.
@@ -458,15 +460,15 @@ void main() {
     if (!context.mounted) return;
     await controller.selectMode(context, HomeMode.apps);
     expect(asked, 1);
-    expect(controller.homeMode()!.selected, HomeMode.all);
+    expect(controller.homeMode(l)!.selected, HomeMode.all);
 
     answer = ['org.telegram.messenger'];
     coordinator.state.value = const ConnectionView();
     if (!context.mounted) return;
     await controller.selectMode(context, HomeMode.apps);
     expect(android()['appScope'], 'included');
-    expect(controller.homeMode()!.selected, HomeMode.apps);
-    expect(controller.homeMode()!.appCount, 1);
+    expect(controller.homeMode(l)!.selected, HomeMode.apps);
+    expect(controller.homeMode(l)!.appCount, 1);
 
     coordinator.state.value = const ConnectionView();
     if (!context.mounted) return;
@@ -480,21 +482,37 @@ void main() {
     if (!context.mounted) return;
     await controller.selectMode(context, HomeMode.apps);
     expect(asked, 2);
-    expect(controller.homeMode()!.selected, HomeMode.apps);
+    expect(controller.homeMode(l)!.selected, HomeMode.apps);
     answer = [];
     coordinator.state.value = const ConnectionView();
     if (!context.mounted) return;
     await controller.chooseModeApps(context);
-    expect(controller.homeMode()!.selected, HomeMode.all);
+    expect(controller.homeMode(l)!.selected, HomeMode.all);
 
     coordinator.state.value = const ConnectionView();
     if (!context.mounted) return;
     await controller.setBlockAds(context, true);
     expect(coordinator.saved.connection.smart.blockAds, isTrue);
+    // Own rules stay on the list and come back with one tap.
+    final rules = RoutingProfileState(id: 7, name: 'My rules');
+    controller.customRoutes = [rules];
+    expect(controller.homeMode(l)!.choices, contains(HomeMode.custom));
+    coordinator.state.value = const ConnectionView();
+    if (!context.mounted) return;
+    await controller.selectMode(context, HomeMode.custom);
+    expect(coordinator.saved.connection.trafficMode, TrafficMode.custom);
+    expect(coordinator.saved.connection.customId, 7);
+
+    // Russian speakers are offered Russia, not the untouched default.
+    final ru = await AppLocalizations.delegate.load(const Locale('ru'));
+    expect(controller.homeMode(l)!.regions, ['CN']);
+    expect(controller.homeMode(ru)!.regions, ['RU']);
+    controller.configuration = ConnectionConfiguration();
+    expect(controller.homeMode(ru)!.regions, ['CN']);
     controller.configuration = ConnectionConfiguration(
       connection: ConnectionSettings(expert: true, rawId: 9),
     );
-    expect(controller.homeMode(), isNull);
+    expect(controller.homeMode(l), isNull);
     expect(controller.canRepair, isFalse);
   });
 

@@ -3232,7 +3232,6 @@
   "modeRussianDirect": "Russian sites directly",
   "modeRussianDirectHint": "Banks and government services without the VPN. Recommended",
   "modeLocalDirect": "Local sites directly",
-  "modeLocalDirectHint": "Sites of your country without the VPN. Recommended",
   "modeAll": "Everything through the VPN",
   "modeAllHint": "All sites and apps",
   "modeApps": "Only chosen apps",

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:onexray/l10n/localizations/app_localizations.dart';
+import 'package:onexray/pages/launch/setup/selectors.dart';
 import 'package:onexray/pages/shared/widgets/button_progress.dart';
 import 'package:onexray/pages/shared/widgets/setting_row.dart';
 import 'package:onexray/pages/theme/color.dart';
@@ -27,6 +28,8 @@ class HomeModeState {
   final List<String> regions;
   final int appCount;
   final bool supportsApps;
+
+  /// The person's own rules; they stay one tap away in every mode.
   final String? customName;
   final bool blockAds;
 
@@ -34,7 +37,7 @@ class HomeModeState {
     HomeMode.direct,
     HomeMode.all,
     if (supportsApps) HomeMode.apps,
-    if (selected == HomeMode.custom) HomeMode.custom,
+    if (selected == HomeMode.custom || customName != null) HomeMode.custom,
   ];
 
   /// Ad rules exist only next to other routing rules.
@@ -66,7 +69,7 @@ class HomeModeState {
           ? l.modeRussianDirectHint
           : regions.isEmpty
           ? null
-          : l.modeLocalDirectHint,
+          : directRegionsSummary(l, regions),
     HomeMode.all => l.modeAllHint,
     HomeMode.apps => appCount > 0 ? l.modeAppsCount(appCount) : l.modeAppsEmpty,
     HomeMode.custom => customName == null ? null : l.modeCustom,

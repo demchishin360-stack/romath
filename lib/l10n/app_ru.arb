@@ -1224,7 +1224,6 @@
   "modeRussianDirect": "Российские сайты напрямую",
   "modeRussianDirectHint": "Банки и Госуслуги без VPN. Рекомендуем",
   "modeLocalDirect": "Местные сайты напрямую",
-  "modeLocalDirectHint": "Сайты вашей страны без VPN. Рекомендуем",
   "modeAll": "Всё через VPN",
   "modeAllHint": "Все сайты и приложения",
   "modeApps": "Только выбранные приложения",

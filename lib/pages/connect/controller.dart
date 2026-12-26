@@ -858,8 +858,28 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
   List<String> get _chosenApps =>
       List<String>.from(_android['includedAppPackageNames'] as List);
 
+  /// The rules last used, or the first ones when none were.
+  RoutingConfiguration? get _customRoute =>
+      customRoutes
+          .where((row) => row.id == configuration.connection.customId)
+          .firstOrNull ??
+      customRoutes.firstOrNull;
+
+  /// The untouched default is mainland China. Offer Russia to Russian speakers
+  /// instead, but never relabel rules that are already in use.
+  List<String> _directRegions(AppLocalizations l) {
+    final settings = configuration.connection;
+    final saved = settings.smart.directRegions;
+    return settings.trafficMode != TrafficMode.smart &&
+            l.localeName.startsWith('ru') &&
+            saved.length == 1 &&
+            saved.single == 'CN'
+        ? const ['RU']
+        : saved;
+  }
+
   /// Null while a complete configuration brings its own rules.
-  HomeModeState? homeMode() {
+  HomeModeState? homeMode(AppLocalizations l) {
     final settings = configuration.connection;
     if (settings.expert || providerConfiguration) return null;
     final android = platform == ConnectionPlatform.android;
@@ -871,19 +891,15 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
               TrafficMode.allVpn => HomeMode.all,
               TrafficMode.custom => HomeMode.custom,
             },
-      regions: settings.smart.directRegions,
+      regions: _directRegions(l),
       appCount: _chosenApps.length,
       supportsApps: android,
-      customName: customRoutes
-          .where((row) => row.id == settings.customId)
-          .firstOrNull
-          ?.name,
+      customName: _customRoute?.name,
       blockAds: settings.smart.blockAds,
     );
   }
 
   Future<void> selectMode(BuildContext context, HomeMode mode) async {
-    if (mode == HomeMode.custom) return;
     var apps = _chosenApps;
     // Without a single app nothing would use the VPN, so ask first.
     if (mode == HomeMode.apps && apps.isEmpty) {
@@ -916,8 +932,12 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
     HomeMode mode,
     List<String> apps,
   ) {
-    final title = homeMode()?.title(AppLocalizations.of(context)!, mode);
-    if (title == null) return Future.value();
+    final l = AppLocalizations.of(context)!;
+    final title = homeMode(l)?.title(l, mode);
+    final route = _customRoute;
+    if (title == null || (mode == HomeMode.custom && route == null)) {
+      return Future.value();
+    }
     final policy = configuration.policy.toJson();
     final android = policy['android'] as Map<String, dynamic>;
     if (mode == HomeMode.apps) {
@@ -930,9 +950,17 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
       context,
       title,
       {
-        'trafficMode': mode == HomeMode.direct
-            ? TrafficMode.smart.name
-            : TrafficMode.allVpn.name,
+        'trafficMode': switch (mode) {
+          HomeMode.direct => TrafficMode.smart.name,
+          HomeMode.custom => TrafficMode.custom.name,
+          HomeMode.all || HomeMode.apps => TrafficMode.allVpn.name,
+        },
+        if (mode == HomeMode.direct)
+          'smart': {
+            ...configuration.connection.smart.toJson(),
+            'directRegions': _directRegions(l),
+          },
+        if (mode == HomeMode.custom) 'customId': route!.id,
       },
       policy: platform == ConnectionPlatform.android
           ? PlatformPolicy.fromJson(policy)
@@ -946,7 +974,7 @@ class ConnectController extends PageCubit<ConnectPageState> with ServerLabels {
     Map<String, dynamic> values, {
     PlatformPolicy? policy,
   }) async {
-    if (connectionView.busy || pendingChange != null || homeMode() == null) {
+    if (connectionView.busy || pendingChange != null || !canRepair) {
       return;
     }
     pendingChange = 'method';

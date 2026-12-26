@@ -1224,7 +1224,6 @@
   "modeRussianDirect": "俄羅斯網站直連",
   "modeRussianDirectHint": "銀行和政府服務不走 VPN。推薦",
   "modeLocalDirect": "本地網站直連",
-  "modeLocalDirectHint": "您所在國家的網站不走 VPN。推薦",
   "modeAll": "全部透過 VPN",
   "modeAllHint": "所有網站和應用程式",
   "modeApps": "僅所選應用程式",

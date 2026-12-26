@@ -2,6 +2,7 @@ package net.yuandev.onexray.pigeon
 
 import android.app.Activity.RESULT_OK
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.VpnService
@@ -207,6 +208,16 @@ class AppHostApi(
                             )
                         apps.add(appInfo)
                     }
+                    // Apps people open come first; the rest is system plumbing.
+                    val launcher = Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_LAUNCHER)
+                    val visible = packageManager.queryIntentActivities(launcher, 0)
+                        .map { it.activityInfo.packageName }
+                        .toSet()
+                    apps.sortWith(
+                        compareBy<AndroidAppInfo> { it.packageName !in visible }
+                            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+                    )
                     callback(Result.success(apps))
                 } else {
                     callback(Result.success(listOf()))

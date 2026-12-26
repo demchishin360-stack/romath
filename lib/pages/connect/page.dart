@@ -181,7 +181,7 @@ class _ConnectPageState extends State<ConnectPage> {
                               measuringLatency: measuring,
                               onMeasureLatency: () =>
                                   controller.measureHomeServers(l),
-                              mode: controller.homeMode(),
+                              mode: controller.homeMode(l),
                               onMode: (mode) =>
                                   controller.selectMode(context, mode),
                               onChooseApps: () =>
